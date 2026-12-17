@@ -1,0 +1,16 @@
+Career Finder Android local OCR
+
+Tesseract4Android 4.9.0 (standard Android library). Source and license:
+https://github.com/adaptech-cz/Tesseract4Android/tree/15c534717b1cb58261b58d4e4c1200c7f81f668c
+The wrapper and Tesseract are provided under Apache License 2.0.
+
+Tesseract language models: Arabic (ara), English (eng), tessdata_fast 4.1.0.
+https://github.com/tesseract-ocr/tessdata_fast/tree/65727574dfcd264acbb0c3e07860e4e9e9b22185
+The original unmodified traineddata files are provided under Apache License 2.0.
+
+The bundled native libraries include Tesseract, Leptonica, libpng and IJG libjpeg.
+This software is based in part on the work of the Independent JPEG Group.
+
+Accompany this notice with the original texts: tesseract4android-LICENSE,
+tesseract-LICENSE, tessdata_fast-LICENSE, leptonica-license.txt, libpng-LICENSE
+and libjpeg-README.

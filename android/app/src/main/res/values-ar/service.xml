@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_configuration_needed">أدخل عنوان خدمة HTTPS موثوقة لربط الهاتف. يحتاج البحث عن الوظائف إلى إعداد الخدمة عند بناء التطبيق.</string>
+</resources>

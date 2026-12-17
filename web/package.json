@@ -1,0 +1,83 @@
+{
+  "name": "career-finder-phone-service",
+  "version": "0.6.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "install:ci": "node scripts/install-ci.mjs",
+    "dev": "node scripts/run-framework.mjs dev",
+    "build": "node scripts/run-framework.mjs build",
+    "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "lint": "oxlint --config .oxlintrc.json",
+    "db:generate": "drizzle-kit generate",
+    "test": "node tests/linkedin-profile.mjs && node tests/canonical-url-boundary.mjs && node --test tests/pdf-readability.mjs && node tests/hosted-auth.mjs && node tests/hosted-auth-worker.mjs && node tests/apple-auth.mjs && node tests/apple-worker.mjs && node tests/apple-controls.mjs && node tests/hosted-applications.mjs && node tests/hosted-discovery.mjs && node --test tests/rights-scoped-discovery.mjs && node tests/hosted-phone.mjs && node --test tests/read-transport.mjs tests/phone-workspace-history.mjs tests/phone-workspace-read.mjs tests/provider-body-cleanup.mjs tests/frontend-body-cleanup.mjs tests/phone-model.mjs tests/phone-linkedin-review.mjs tests/phone-api.mjs tests/phone-dispatch.mjs tests/phone-batch-stop.mjs tests/provider-connections.mjs tests/phone-private-async.mjs tests/web-experience.mjs tests/phone-settings-privacy.mjs tests/phone-task-guidance.mjs tests/phone-navigation-inset.mjs tests/i18n.mjs tests/phone-localization.mjs tests/phone-record-tools.mjs tests/phone-saved-comparison.mjs tests/phone-search-workflows.mjs tests/phone-search-history.mjs tests/phone-search-cap.mjs tests/current-search-auto-apply.mjs tests/phone-recovery-isolation.mjs tests/phone-selection-board-actions.mjs tests/discovery-source-identity.mjs tests/account-recovery-lifecycle.mjs tests/signout-lifecycle.mjs tests/unicode-boundaries.mjs && node tests/phone-vault.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:ssr": "node --test tests/public-bundle-inputs.mjs tests/ssr-runtime.mjs",
+    "test:pdf:browser:build": "node tests/build-pdf-browser-esbuild.mjs"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.7.0",
+    "@hookform/resolvers": "^5.7.1",
+    "@shadcn/react": "^0.3.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "cmdk": "^1.1.1",
+    "date-fns": "^4.4.0",
+    "drizzle-orm": "0.45.2",
+    "embla-carousel-react": "^8.6.0",
+    "input-otp": "^1.4.2",
+    "jose": "6.2.17",
+    "lucide-react": "^1.31.0",
+    "next-themes": "^0.4.6",
+    "pdf-lib": "1.17.1",
+    "radix-ui": "^1.6.7",
+    "react": "19.3.1",
+    "react-day-picker": "^10.0.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.85.0",
+    "react-resizable-panels": "^4.12.2",
+    "recharts": "^3.8.0",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "3.6.0",
+    "vaul": "^1.1.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261110.1",
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "drizzle-kit": "0.31.10",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.4",
+    "eslint-plugin-import": "2.32.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-unused-imports": "4.2.0",
+    "json-rpc-2.0": "1.7.1",
+    "miniflare": "5.20261110.0-beta",
+    "oxlint": "1.94.0",
+    "raw-body": "3.0.2",
+    "tailwindcss": "4.2.1",
+    "tw-animate-css": "^1.4.0",
+    "typescript": "5.9.3",
+    "wrangler": "4.160.0"
+  },
+  "type": "module",
+  "overrides": {
+    "miniflare": {
+      "sharp": "0.35.5",
+      "ws": "8.23.0"
+    },
+    "baseline-browser-mapping": "2.11.0",
+    "fast-uri": "3.1.9",
+    "source-map-js": "1.2.2",
+    "esbuild": "0.28.2",
+    "fflate": "0.7.5"
+  },
+  "description": "Private phone workspaces and verified application submission for Career Finder"
+}

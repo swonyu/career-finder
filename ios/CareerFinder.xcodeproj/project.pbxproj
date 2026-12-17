@@ -1,0 +1,669 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		03327D6FDA7D98B25ECF0808 /* CareerAppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6367FB26DCCD05F96D599A /* CareerAppEnvironment.swift */; };
+		0B2D6623A6A800A16B0BE8D7 /* CareerFinderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 994E4B052AA808BEE39527BE /* CareerFinderApp.swift */; };
+		0FD4AD857C634E0BFC7ABB79 /* OfficialReceiptCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB90B3568A30B00B51C385E2 /* OfficialReceiptCopy.swift */; };
+		4126681DEB8646BCD633ACA9 /* SearchInlineAdPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9883B6581547E69C7AB5E2 /* SearchInlineAdPolicy.swift */; };
+		44AFDBD16867F6718BE82D08 /* CareerSearchAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FAA3D1EDF5BF94ECBE2114B /* CareerSearchAlerts.swift */; };
+		51D61AC23687E8DB8070C9A6 /* PublicSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA784AAA7212FEAE624733A7 /* PublicSourceTests.swift */; };
+		53FF950B09B30C2FEEEBBD60 /* AcceptanceDiscoveryHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB200883D90941349BC9ABD /* AcceptanceDiscoveryHistory.swift */; };
+		555346AC27C1533AD7522984 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 1A4B8228EA997123FA1AF57D /* InfoPlist.strings */; };
+		555E30769EA0A2E3DD8C93AC /* CareerSiriIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE968B97F07A9CF13B5367B /* CareerSiriIntents.swift */; };
+		5F3A294EA3DD873CC2893AA6 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = CA7D32C6AA899C32652D0DD9 /* GoogleMobileAds */; };
+		62667E1F20913F3268043020 /* NativeCareerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD8B55A72D4D7D321C6A4FD /* NativeCareerViews.swift */; };
+		737D8E007300FD151F056ED7 /* NativeLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 280A915C8C573B8904809235 /* NativeLocalization.swift */; };
+		7A5D3275C5B0A63E883D2C22 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 78EA6A55AA75504226785E07 /* PrivacyInfo.xcprivacy */; };
+		7CB22E3644C97EFB223CBC81 /* CareerApplicationReviewIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3723D7324B7D851157CA7EF /* CareerApplicationReviewIntent.swift */; };
+		7E1D3E266B8C9557CCEC2E7F /* NativeDiscoveryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C3EA2E4E315047AD18AE7A /* NativeDiscoveryViews.swift */; };
+		8A6F813DF6FDDB1A93DAC00B /* AppleWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = B933B76B206330A3A9112AC7 /* AppleWorkspace.swift */; };
+		9241B8F7EE53C53C4931FD4D /* NativeCareerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1F030836F64CE037ABB60E3 /* NativeCareerStore.swift */; };
+		A07C6B8A082081AB0F9823DC /* NativeApplicationsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC70305B756279201EEFE4B /* NativeApplicationsStore.swift */; };
+		A509087AE0DBC8975480C67E /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8247633298C5E9AE77EDB386 /* Localizable.strings */; };
+		AA8277BDB2B9547D1C09D32B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 619CF80CF9DFB872B877D312 /* Assets.xcassets */; };
+		AC62D1CAA2449CB2F878A821 /* JobPostingAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A4F6CED44817B53923DE88 /* JobPostingAnalysis.swift */; };
+		B46BF548065D99B9A825544E /* NativeApplicationsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3BB682C17660C0644A2B018 /* NativeApplicationsViews.swift */; };
+		B9798D64449180C54315D367 /* SearchAdMobProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F286954260D50D00238656F5 /* SearchAdMobProvider.swift */; };
+		C1DEA596048AFF5F9DA83E54 /* MobileApplicationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AA6F43E1D8B1649A2080FC5 /* MobileApplicationClient.swift */; };
+		C2DEAB6360A43EC26E463A94 /* AcceptanceSavedComparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = 239ED7506F7A50FDFBBE18D9 /* AcceptanceSavedComparison.swift */; };
+		C8D24FD5C11883233D31A03C /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 5BFE18AB8042770FCC29B791 /* GoogleUserMessagingPlatform */; };
+		DD4D27B8182956D11D1B8A14 /* CVProfileReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A0E78BAA2635B54521793A /* CVProfileReader.swift */; };
+		DF470411577392FA11920023 /* NativeCopyTemplates.json in Resources */ = {isa = PBXBuildFile; fileRef = D48965D5302422D85FE33E69 /* NativeCopyTemplates.json */; };
+		E3A9E81448324524C21BE05E /* NativeVoiceAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B25180C4CE559DC46A64AB /* NativeVoiceAssistant.swift */; };
+		EBB0E276B1DE9126A625802C /* CareerFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1BFB825E36F6DB626D4D3CC /* CareerFeed.swift */; };
+		EE31A0D913EE50759AFB7CA7 /* CareerPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C54BE4F67D4A796C92CBCF9 /* CareerPolicy.swift */; };
+		F03034C866F330B76C8F3900 /* FollowUpReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF03FAA313E21D1ECF8AAD8 /* FollowUpReminders.swift */; };
+		F221687537F7473C1363C692 /* AcceptanceApplicationHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFA9794B38F31823F5597B17 /* AcceptanceApplicationHistory.swift */; };
+		F3A3C2DB5E47078795903416 /* MobileApplicationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B728599440053FD32D9245D /* MobileApplicationState.swift */; };
+		F5009448E6B184D6550C7595 /* AppleAccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D40F9961D0FEFADF61EE2A /* AppleAccountViews.swift */; };
+		F891DEE45CA93FF9847DBA06 /* SearchAlertWriteRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A9D58FF7373607B6B356AD /* SearchAlertWriteRecoveryTests.swift */; };
+		FC09421427DF0A4F26AF145C /* CareerDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E4C4AD7612C8C5FF1F0FA2 /* CareerDiscovery.swift */; };
+		FEB4D9B6467FCD7107FC943F /* CareerResearch.json in Resources */ = {isa = PBXBuildFile; fileRef = 94B48C1D4A177075FC9F3064 /* CareerResearch.json */; };
+		FFDBB4BB688823DB5CB0BF98 /* AppleAccountService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E56AD55475686880E395345 /* AppleAccountService.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DEA129ADDCA0B17716609D7F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 40B18603CB463812AB5D98A0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 17CB74F5F29A3F4FB32AAF16;
+			remoteInfo = CareerFinder;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0AA6F43E1D8B1649A2080FC5 /* MobileApplicationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileApplicationClient.swift; sourceTree = "<group>"; };
+		0B728599440053FD32D9245D /* MobileApplicationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileApplicationState.swift; sourceTree = "<group>"; };
+		1D65E88089B1C6F8574DE102 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		239ED7506F7A50FDFBBE18D9 /* AcceptanceSavedComparison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcceptanceSavedComparison.swift; sourceTree = "<group>"; };
+		280A915C8C573B8904809235 /* NativeLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeLocalization.swift; sourceTree = "<group>"; };
+		2C54BE4F67D4A796C92CBCF9 /* CareerPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerPolicy.swift; sourceTree = "<group>"; };
+		36948E1543B49FCEF5B34DC3 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		58B25180C4CE559DC46A64AB /* NativeVoiceAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeVoiceAssistant.swift; sourceTree = "<group>"; };
+		5E56AD55475686880E395345 /* AppleAccountService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleAccountService.swift; sourceTree = "<group>"; };
+		5FAA3D1EDF5BF94ECBE2114B /* CareerSearchAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerSearchAlerts.swift; sourceTree = "<group>"; };
+		619CF80CF9DFB872B877D312 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		66D40F9961D0FEFADF61EE2A /* AppleAccountViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleAccountViews.swift; sourceTree = "<group>"; };
+		6C9883B6581547E69C7AB5E2 /* SearchInlineAdPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchInlineAdPolicy.swift; sourceTree = "<group>"; };
+		75C3EA2E4E315047AD18AE7A /* NativeDiscoveryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeDiscoveryViews.swift; sourceTree = "<group>"; };
+		760F7BCA181F97182A8E8099 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		78EA6A55AA75504226785E07 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		7AE968B97F07A9CF13B5367B /* CareerSiriIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerSiriIntents.swift; sourceTree = "<group>"; };
+		7BA185CFECDE59919A5A34A9 /* CareerFinderTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CareerFinderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8CB200883D90941349BC9ABD /* AcceptanceDiscoveryHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcceptanceDiscoveryHistory.swift; sourceTree = "<group>"; };
+		94B48C1D4A177075FC9F3064 /* CareerResearch.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = CareerResearch.json; sourceTree = "<group>"; };
+		955F9C7036698E6A45802F9A /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		994E4B052AA808BEE39527BE /* CareerFinderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerFinderApp.swift; sourceTree = "<group>"; };
+		AA784AAA7212FEAE624733A7 /* PublicSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicSourceTests.swift; sourceTree = "<group>"; };
+		B1BFB825E36F6DB626D4D3CC /* CareerFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerFeed.swift; sourceTree = "<group>"; };
+		B1F030836F64CE037ABB60E3 /* NativeCareerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCareerStore.swift; sourceTree = "<group>"; };
+		B3723D7324B7D851157CA7EF /* CareerApplicationReviewIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerApplicationReviewIntent.swift; sourceTree = "<group>"; };
+		B5F956D07C681DB9E1FAD505 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B933B76B206330A3A9112AC7 /* AppleWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWorkspace.swift; sourceTree = "<group>"; };
+		BB90B3568A30B00B51C385E2 /* OfficialReceiptCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficialReceiptCopy.swift; sourceTree = "<group>"; };
+		C2A0E78BAA2635B54521793A /* CVProfileReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CVProfileReader.swift; sourceTree = "<group>"; };
+		C2A4F6CED44817B53923DE88 /* JobPostingAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobPostingAnalysis.swift; sourceTree = "<group>"; };
+		C3BB682C17660C0644A2B018 /* NativeApplicationsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeApplicationsViews.swift; sourceTree = "<group>"; };
+		C9E4C4AD7612C8C5FF1F0FA2 /* CareerDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerDiscovery.swift; sourceTree = "<group>"; };
+		CB6367FB26DCCD05F96D599A /* CareerAppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareerAppEnvironment.swift; sourceTree = "<group>"; };
+		D48965D5302422D85FE33E69 /* NativeCopyTemplates.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = NativeCopyTemplates.json; sourceTree = "<group>"; };
+		E1815AD53B61DFB82FFD23A4 /* CareerFinder-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "CareerFinder-iOS.entitlements"; sourceTree = "<group>"; };
+		E5A9D58FF7373607B6B356AD /* SearchAlertWriteRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchAlertWriteRecoveryTests.swift; sourceTree = "<group>"; };
+		ECF03FAA313E21D1ECF8AAD8 /* FollowUpReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowUpReminders.swift; sourceTree = "<group>"; };
+		EF47CF13FACD24F0CA7CF054 /* Career Finder.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Career Finder.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		EFA9794B38F31823F5597B17 /* AcceptanceApplicationHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcceptanceApplicationHistory.swift; sourceTree = "<group>"; };
+		F286954260D50D00238656F5 /* SearchAdMobProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchAdMobProvider.swift; sourceTree = "<group>"; };
+		FAC70305B756279201EEFE4B /* NativeApplicationsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeApplicationsStore.swift; sourceTree = "<group>"; };
+		FAD8B55A72D4D7D321C6A4FD /* NativeCareerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCareerViews.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C250D6C43E7E9F22EB29047D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5F3A294EA3DD873CC2893AA6 /* GoogleMobileAds in Frameworks */,
+				C8D24FD5C11883233D31A03C /* GoogleUserMessagingPlatform in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		079A06D557F48749DA6E5C40 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				EFA9794B38F31823F5597B17 /* AcceptanceApplicationHistory.swift */,
+				8CB200883D90941349BC9ABD /* AcceptanceDiscoveryHistory.swift */,
+				239ED7506F7A50FDFBBE18D9 /* AcceptanceSavedComparison.swift */,
+				5E56AD55475686880E395345 /* AppleAccountService.swift */,
+				66D40F9961D0FEFADF61EE2A /* AppleAccountViews.swift */,
+				B933B76B206330A3A9112AC7 /* AppleWorkspace.swift */,
+				619CF80CF9DFB872B877D312 /* Assets.xcassets */,
+				CB6367FB26DCCD05F96D599A /* CareerAppEnvironment.swift */,
+				B3723D7324B7D851157CA7EF /* CareerApplicationReviewIntent.swift */,
+				C9E4C4AD7612C8C5FF1F0FA2 /* CareerDiscovery.swift */,
+				B1BFB825E36F6DB626D4D3CC /* CareerFeed.swift */,
+				E1815AD53B61DFB82FFD23A4 /* CareerFinder-iOS.entitlements */,
+				994E4B052AA808BEE39527BE /* CareerFinderApp.swift */,
+				2C54BE4F67D4A796C92CBCF9 /* CareerPolicy.swift */,
+				94B48C1D4A177075FC9F3064 /* CareerResearch.json */,
+				5FAA3D1EDF5BF94ECBE2114B /* CareerSearchAlerts.swift */,
+				7AE968B97F07A9CF13B5367B /* CareerSiriIntents.swift */,
+				C2A0E78BAA2635B54521793A /* CVProfileReader.swift */,
+				ECF03FAA313E21D1ECF8AAD8 /* FollowUpReminders.swift */,
+				B5F956D07C681DB9E1FAD505 /* Info.plist */,
+				C2A4F6CED44817B53923DE88 /* JobPostingAnalysis.swift */,
+				0AA6F43E1D8B1649A2080FC5 /* MobileApplicationClient.swift */,
+				0B728599440053FD32D9245D /* MobileApplicationState.swift */,
+				FAC70305B756279201EEFE4B /* NativeApplicationsStore.swift */,
+				C3BB682C17660C0644A2B018 /* NativeApplicationsViews.swift */,
+				B1F030836F64CE037ABB60E3 /* NativeCareerStore.swift */,
+				FAD8B55A72D4D7D321C6A4FD /* NativeCareerViews.swift */,
+				D48965D5302422D85FE33E69 /* NativeCopyTemplates.json */,
+				75C3EA2E4E315047AD18AE7A /* NativeDiscoveryViews.swift */,
+				280A915C8C573B8904809235 /* NativeLocalization.swift */,
+				58B25180C4CE559DC46A64AB /* NativeVoiceAssistant.swift */,
+				BB90B3568A30B00B51C385E2 /* OfficialReceiptCopy.swift */,
+				78EA6A55AA75504226785E07 /* PrivacyInfo.xcprivacy */,
+				F286954260D50D00238656F5 /* SearchAdMobProvider.swift */,
+				6C9883B6581547E69C7AB5E2 /* SearchInlineAdPolicy.swift */,
+				1A4B8228EA997123FA1AF57D /* InfoPlist.strings */,
+				8247633298C5E9AE77EDB386 /* Localizable.strings */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		0B3844F0E8C6614CA0D4BF49 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				AA784AAA7212FEAE624733A7 /* PublicSourceTests.swift */,
+				E5A9D58FF7373607B6B356AD /* SearchAlertWriteRecoveryTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		52B06368B25430246F92FBBA = {
+			isa = PBXGroup;
+			children = (
+				079A06D557F48749DA6E5C40 /* Sources */,
+				0B3844F0E8C6614CA0D4BF49 /* Tests */,
+				D09A55421987F3D68193F5ED /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D09A55421987F3D68193F5ED /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EF47CF13FACD24F0CA7CF054 /* Career Finder.app */,
+				7BA185CFECDE59919A5A34A9 /* CareerFinderTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		17CB74F5F29A3F4FB32AAF16 /* CareerFinder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0695EB1801EEFD56CD9C0225 /* Build configuration list for PBXNativeTarget "CareerFinder" */;
+			buildPhases = (
+				6A8E37A9E2B68CA7E9D73E9A /* Sources */,
+				E639CDC5B069264B9C231D0F /* Resources */,
+				C250D6C43E7E9F22EB29047D /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CareerFinder;
+			packageProductDependencies = (
+				CA7D32C6AA899C32652D0DD9 /* GoogleMobileAds */,
+				5BFE18AB8042770FCC29B791 /* GoogleUserMessagingPlatform */,
+			);
+			productName = CareerFinder;
+			productReference = EF47CF13FACD24F0CA7CF054 /* Career Finder.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F71B9D67636BE91879588962 /* CareerFinderTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 54194ACF4B88E2E127B16792 /* Build configuration list for PBXNativeTarget "CareerFinderTests" */;
+			buildPhases = (
+				6B1E04E952913B8E64DD437B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				91ED8BE05D8391E348F23E2A /* PBXTargetDependency */,
+			);
+			name = CareerFinderTests;
+			packageProductDependencies = (
+			);
+			productName = CareerFinderTests;
+			productReference = 7BA185CFECDE59919A5A34A9 /* CareerFinderTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		40B18603CB463812AB5D98A0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					17CB74F5F29A3F4FB32AAF16 = {
+						ProvisioningStyle = Automatic;
+					};
+					F71B9D67636BE91879588962 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = C7AC59F153CACEE1798D6F0D /* Build configuration list for PBXProject "CareerFinder" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				ar,
+				en,
+			);
+			mainGroup = 52B06368B25430246F92FBBA;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A67CDC9447A4E9E62C4D4450 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				CA6645518D8BA880FE830E33 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D09A55421987F3D68193F5ED /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				17CB74F5F29A3F4FB32AAF16 /* CareerFinder */,
+				F71B9D67636BE91879588962 /* CareerFinderTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E639CDC5B069264B9C231D0F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA8277BDB2B9547D1C09D32B /* Assets.xcassets in Resources */,
+				FEB4D9B6467FCD7107FC943F /* CareerResearch.json in Resources */,
+				555346AC27C1533AD7522984 /* InfoPlist.strings in Resources */,
+				A509087AE0DBC8975480C67E /* Localizable.strings in Resources */,
+				DF470411577392FA11920023 /* NativeCopyTemplates.json in Resources */,
+				7A5D3275C5B0A63E883D2C22 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6A8E37A9E2B68CA7E9D73E9A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F221687537F7473C1363C692 /* AcceptanceApplicationHistory.swift in Sources */,
+				53FF950B09B30C2FEEEBBD60 /* AcceptanceDiscoveryHistory.swift in Sources */,
+				C2DEAB6360A43EC26E463A94 /* AcceptanceSavedComparison.swift in Sources */,
+				FFDBB4BB688823DB5CB0BF98 /* AppleAccountService.swift in Sources */,
+				F5009448E6B184D6550C7595 /* AppleAccountViews.swift in Sources */,
+				8A6F813DF6FDDB1A93DAC00B /* AppleWorkspace.swift in Sources */,
+				DD4D27B8182956D11D1B8A14 /* CVProfileReader.swift in Sources */,
+				03327D6FDA7D98B25ECF0808 /* CareerAppEnvironment.swift in Sources */,
+				7CB22E3644C97EFB223CBC81 /* CareerApplicationReviewIntent.swift in Sources */,
+				FC09421427DF0A4F26AF145C /* CareerDiscovery.swift in Sources */,
+				EBB0E276B1DE9126A625802C /* CareerFeed.swift in Sources */,
+				0B2D6623A6A800A16B0BE8D7 /* CareerFinderApp.swift in Sources */,
+				EE31A0D913EE50759AFB7CA7 /* CareerPolicy.swift in Sources */,
+				44AFDBD16867F6718BE82D08 /* CareerSearchAlerts.swift in Sources */,
+				555E30769EA0A2E3DD8C93AC /* CareerSiriIntents.swift in Sources */,
+				F03034C866F330B76C8F3900 /* FollowUpReminders.swift in Sources */,
+				AC62D1CAA2449CB2F878A821 /* JobPostingAnalysis.swift in Sources */,
+				C1DEA596048AFF5F9DA83E54 /* MobileApplicationClient.swift in Sources */,
+				F3A3C2DB5E47078795903416 /* MobileApplicationState.swift in Sources */,
+				A07C6B8A082081AB0F9823DC /* NativeApplicationsStore.swift in Sources */,
+				B46BF548065D99B9A825544E /* NativeApplicationsViews.swift in Sources */,
+				9241B8F7EE53C53C4931FD4D /* NativeCareerStore.swift in Sources */,
+				62667E1F20913F3268043020 /* NativeCareerViews.swift in Sources */,
+				7E1D3E266B8C9557CCEC2E7F /* NativeDiscoveryViews.swift in Sources */,
+				737D8E007300FD151F056ED7 /* NativeLocalization.swift in Sources */,
+				E3A9E81448324524C21BE05E /* NativeVoiceAssistant.swift in Sources */,
+				0FD4AD857C634E0BFC7ABB79 /* OfficialReceiptCopy.swift in Sources */,
+				B9798D64449180C54315D367 /* SearchAdMobProvider.swift in Sources */,
+				4126681DEB8646BCD633ACA9 /* SearchInlineAdPolicy.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6B1E04E952913B8E64DD437B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				51D61AC23687E8DB8070C9A6 /* PublicSourceTests.swift in Sources */,
+				F891DEE45CA93FF9847DBA06 /* SearchAlertWriteRecoveryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		91ED8BE05D8391E348F23E2A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 17CB74F5F29A3F4FB32AAF16 /* CareerFinder */;
+			targetProxy = DEA129ADDCA0B17716609D7F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		1A4B8228EA997123FA1AF57D /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				760F7BCA181F97182A8E8099 /* ar */,
+				1D65E88089B1C6F8574DE102 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		8247633298C5E9AE77EDB386 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				955F9C7036698E6A45802F9A /* ar */,
+				36948E1543B49FCEF5B34DC3 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		1A22E0B7B06D81CC9B27EEA4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 33;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.1.4;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		2ED5B2E72FB63E765CA6042D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CAREER_ADMOB_APP_ID = "ca-app-pub-3940256099942544~1458002511";
+				CAREER_ADMOB_BANNER_UNIT_ID = "ca-app-pub-3940256099942544/2435281174";
+				CAREER_ENABLE_DEMO_ADS = NO;
+				CODE_SIGN_ENTITLEMENTS = "Sources/CareerFinder-iOS.entitlements";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_APP_INTENTS_METADATA_GENERATION = YES;
+				INFOPLIST_FILE = Sources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Career Finder";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.careerfinder;
+				PRODUCT_MODULE_NAME = CareerFinder;
+				PRODUCT_NAME = "Career Finder";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C2E673CFA9C3FE370FDBE609 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.careerfinder.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Career Finder.app/Career Finder";
+			};
+			name = Release;
+		};
+		EE91BD6E4D0D2ECD3E2169EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.careerfinder.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Career Finder.app/Career Finder";
+			};
+			name = Debug;
+		};
+		F76263102C74552799B67FB0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CAREER_ADMOB_APP_ID = "ca-app-pub-3940256099942544~1458002511";
+				CAREER_ADMOB_BANNER_UNIT_ID = "ca-app-pub-3940256099942544/2435281174";
+				CAREER_ENABLE_DEMO_ADS = NO;
+				CODE_SIGN_ENTITLEMENTS = "Sources/CareerFinder-iOS.entitlements";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_APP_INTENTS_METADATA_GENERATION = YES;
+				INFOPLIST_FILE = Sources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Career Finder";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.careerfinder;
+				PRODUCT_MODULE_NAME = CareerFinder;
+				PRODUCT_NAME = "Career Finder";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F9848E9B45D88636839525D0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 33;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.1.4;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0695EB1801EEFD56CD9C0225 /* Build configuration list for PBXNativeTarget "CareerFinder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2ED5B2E72FB63E765CA6042D /* Debug */,
+				F76263102C74552799B67FB0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		54194ACF4B88E2E127B16792 /* Build configuration list for PBXNativeTarget "CareerFinderTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE91BD6E4D0D2ECD3E2169EF /* Debug */,
+				C2E673CFA9C3FE370FDBE609 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C7AC59F153CACEE1798D6F0D /* Build configuration list for PBXProject "CareerFinder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A22E0B7B06D81CC9B27EEA4 /* Debug */,
+				F9848E9B45D88636839525D0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A67CDC9447A4E9E62C4D4450 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = exactVersion;
+				version = 13.13.0;
+			};
+		};
+		CA6645518D8BA880FE830E33 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
+			requirement = {
+				kind = exactVersion;
+				version = 3.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5BFE18AB8042770FCC29B791 /* GoogleUserMessagingPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA6645518D8BA880FE830E33 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
+			productName = GoogleUserMessagingPlatform;
+		};
+		CA7D32C6AA899C32652D0DD9 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A67CDC9447A4E9E62C4D4450 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 40B18603CB463812AB5D98A0 /* Project object */;
+}

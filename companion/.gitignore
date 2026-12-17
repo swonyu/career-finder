@@ -1,0 +1,11 @@
+*.sqlite*
+*.db*
+*.key
+*.pem
+*.log
+.local/
+.env*
+config*.json
+credentials*.json
+data/
+node_modules/

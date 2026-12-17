@@ -1,0 +1,77 @@
+name: CareerFinder
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: en
+  knownRegions: [en, ar, Base]
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    exactVersion: 13.13.0
+  GoogleUserMessagingPlatform:
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
+    exactVersion: 3.1.0
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    MARKETING_VERSION: "1.1.4"
+    CURRENT_PROJECT_VERSION: 33
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  CareerFinder:
+    type: application
+    productName: "Career Finder"
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: GoogleMobileAds
+      - package: GoogleUserMessagingPlatform
+    settings:
+      base:
+        PRODUCT_NAME: "Career Finder"
+        PRODUCT_MODULE_NAME: CareerFinder
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.careerfinder
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: Sources/CareerFinder-iOS.entitlements
+        ENABLE_APP_INTENTS_METADATA_GENERATION: YES
+        INFOPLIST_FILE: Sources/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: "Career Finder"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        CAREER_ENABLE_DEMO_ADS: "NO"
+        CAREER_ADMOB_APP_ID: "ca-app-pub-3940256099942544~1458002511"
+        CAREER_ADMOB_BANNER_UNIT_ID: "ca-app-pub-3940256099942544/2435281174"
+  CareerFinderTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: CareerFinder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.careerfinder.tests
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Career Finder.app/Career Finder"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  CareerFinder:
+    build:
+      targets:
+        CareerFinder: all
+        CareerFinderTests: [test]
+    test:
+      targets:
+        - CareerFinderTests

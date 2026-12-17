@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_configuration_needed">Enter your trusted HTTPS service address to connect. Public job search requires a configured service in this build.</string>
+</resources>
