@@ -323,8 +323,48 @@ test("bootstrap data roundtrips HTML boundary characters and rejects nonconformi
     { ...data, assets: { ...data.assets, client: data.assets.styles } },
   ]) assert.throws(() => parseBootstrap(JSON.stringify(invalid)));
 });
+test("minified bundles retain package notices and font terms in the shipped assets", async () => {
+  const read = name => readFile(path.join(root, name), "utf8");
+  const served = async url => {
+    const response = await mf.dispatchFetch(origin + url);
+    assert.equal(response.status, 200, url);
+    const text = await response.text();
+    assert.equal(text, await read("dist/client" + url));
+    return text;
+  };
+  const url = "/third-party-notices.txt";
+  const notices = await served(url);
+  const server = await read("dist/server/index.js");
+  for (const asset of [manifest.document.client, manifest.pdfWorker, manifest.document.styles]) {
+    assert((await served(asset)).includes(url), asset);
+  }
+  for (const file of [
+    "react/LICENSE", "react-dom/LICENSE", "scheduler/LICENSE", "lucide-react/LICENSE", "zod/LICENSE",
+    "tailwindcss/LICENSE", "pdf-lib/LICENSE.md", "@pdf-lib/standard-fonts/LICENSE.md", "@pdf-lib/upng/LICENSE",
+    "pdf-lib/node_modules/pako/LICENSE", "pdf-lib/node_modules/tslib/LICENSE.txt",
+  ]) {
+    const directory = "node_modules/" + path.dirname(file);
+    const pkg = JSON.parse(await read(directory + "/package.json"));
+    const license = (await read("node_modules/" + file)).trim();
+    const section = pkg.name + " " + pkg.version + "\n\n" + license;
+    assert(notices.includes(section), file);
+    if (!["scheduler", "tailwindcss"].includes(pkg.name)) assert(server.includes(section), file);
+  }
+  for (const font of ["/brand/Google-Sans-OFL.txt", "/fonts/Noto-Sans-Arabic-OFL.txt"]) {
+    assert(notices.includes(font));
+    assert.equal(await served(font), await read("public" + font));
+  }
+  const jose = (await read("node_modules/jose/LICENSE.md")).trim();
+  assert(!notices.includes(jose));
+  assert(server.includes(jose));
+  assert(server.includes("Copyright (c) 2011 Gary Court"));
+  assert(!notices.includes("Copyright (c) 2011 Gary Court"));
+  assert(notices.includes("Copyright 2012 Mozilla Foundation"));
+  assert(notices.includes("This notice may not be removed or altered from any source distribution."));
+  assert.equal(notices.split("Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn").length, 2);
+});
 test("public assets are served as exact built bytes with correct methods and MIME types", async () => {
-  assert.equal(Object.keys(manifest.assets).length, 22);
+  assert.equal(Object.keys(manifest.assets).length, 23);
   const sellers = await mf.dispatchFetch(origin + "/app-ads.txt");
   assert.equal(sellers.headers.get("content-type"), "text/plain; charset=utf-8");
   assert.equal(await sellers.text(), "# No authorized sellers in the local source preview.\n");

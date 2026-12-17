@@ -6,6 +6,7 @@ import { cp, mkdir, open, readFile, readdir, rename, stat, writeFile } from "nod
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { projectRoot } from "./sites-env.mjs";
+import { bundleNotices } from "./bundle-notices.mjs";
 import { assertPublicBundleInputs } from "./public-bundle-inputs.mjs";
 
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -59,12 +60,14 @@ export async function buildSite({ preview = false, outputDir = path.join(project
       absWorkingDir: projectRoot, bundle: true, format: "esm", write: false, metafile: true,
       target: "es2022", minify: true, sourcemap: false, legalComments: "eof", logLevel: "warning",
     };
-    const worker = await build({ ...common, platform: "browser", entryPoints: ["app/phone/pdf-validation.worker.ts"] });
+    const noticesURL = "/third-party-notices.txt";
+    const footer = { js: "/*! Third-party notices at " + noticesURL + " */" };
+    const worker = await build({ ...common, footer, platform: "browser", entryPoints: ["app/phone/pdf-validation.worker.ts"] });
     assertPublicBundleInputs(Object.keys(worker.metafile.inputs), "PDF worker");
     const workerBytes = Buffer.from(worker.outputFiles[0].contents);
     const pdfURL = await addAsset("/_career/pdf-" + digest(workerBytes).slice(0, 20) + ".js", workerBytes);
     const browser = await build({
-      ...common, platform: "browser", entryPoints: ["renderer/client.tsx"],
+      ...common, footer, platform: "browser", entryPoints: ["renderer/client.tsx"],
       define: { "process.env.NODE_ENV": '"production"', __CAREER_PDF_WORKER_URL__: JSON.stringify(pdfURL) },
     });
     assertPublicBundleInputs(Object.keys(browser.metafile.inputs));
@@ -72,11 +75,14 @@ export async function buildSite({ preview = false, outputDir = path.join(project
     const client = await addAsset("/_career/client-" + digest(clientBytes).slice(0, 20) + ".js", clientBytes);
     const globalCSS = await sourceBytes("app/globals.css");
     const compiledCSS = await postcss([tailwind({ base: projectRoot })]).process(globalCSS.toString(), { from: path.join(projectRoot, "app/globals.css"), map: false });
-    const stylesBytes = Buffer.concat([Buffer.from(compiledCSS.css), Buffer.from("\n"), await sourceBytes("app/i18n/i18n.css")]);
+    const stylesBytes = Buffer.concat([Buffer.from(compiledCSS.css + "\n"), await sourceBytes("app/i18n/i18n.css"), Buffer.from("\n" + footer.js)]);
     const styles = await addAsset("/_career/styles-" + digest(stylesBytes).slice(0, 20) + ".css", stylesBytes);
     const phoneBytes = await sourceBytes("app/phone/phone.css");
     const phoneStyles = await addAsset("/_career/phone-" + digest(phoneBytes).slice(0, 20) + ".css", phoneBytes);
     for (const name of publicFiles) await addAsset("/" + name, await sourceBytes("public/" + name));
+    const notices = await bundleNotices([browser, worker], sourceBytes, ["tailwindcss"]);
+    const fontTerms = publicFiles.filter(file => file.endsWith("-OFL.txt")).map(file => "/" + file);
+    await addAsset(noticesURL, Buffer.from(["Font licenses", ...fontTerms, "", notices].join("\n")));
     const rendering = { assets: catalog, document: { client, styles, phoneStyles } };
     const buildIdPlaceholder = "__CAREER_UNSTAMPED_WORKER_SHA256__";
     const server = await build({
@@ -91,7 +97,13 @@ export async function buildSite({ preview = false, outputDir = path.join(project
     for (const output of Object.values(server.metafile.outputs)) for (const imported of output.imports) {
       if (imported.external && !/^(?:node|cloudflare):/.test(imported.path)) throw Error("Unbundled server import: " + imported.path);
     }
-    const unstampedWorker = server.outputFiles[0].text;
+    // Keep server dependencies with the self-contained Worker, outside its public asset map.
+    const serverNotices = [
+      await bundleNotices([server], sourceBytes),
+      await sourceBytes("vendor/react-dom-server.txt"),
+    ].join("\n");
+    if (serverNotices.includes("*/")) throw Error("Cannot embed a block comment terminator in Worker notices.");
+    const unstampedWorker = server.outputFiles[0].text + "\n/*!\n" + serverNotices + "\n*/\n";
     if (unstampedWorker.split(buildIdPlaceholder).length !== 2) throw Error("Worker build identifier placeholder is missing or ambiguous.");
     // Hash the executable and its bundled assets before adding the identifier itself.
     const buildId = digest(unstampedWorker);
@@ -122,7 +134,7 @@ export async function buildSite({ preview = false, outputDir = path.join(project
     for (const meta of [worker.metafile, browser.metafile, server.metafile]) {
       for (const input of Object.keys(meta.inputs)) if (!input.startsWith("node_modules/") && !input.startsWith("<define:")) await sourceBytes(input);
     }
-    for (const input of ["package.json", "package-lock.json", "tsconfig.json", "scripts/build-site.mjs", "scripts/public-bundle-inputs.mjs"]) await sourceBytes(input);
+    for (const input of ["package.json", "package-lock.json", "tsconfig.json", "scripts/build-site.mjs", "scripts/bundle-notices.mjs", "scripts/public-bundle-inputs.mjs"]) await sourceBytes(input);
     for (const [name, hash] of Object.entries(sourceHashes)) if (digest(await readFile(path.join(projectRoot, name))) !== hash) throw Error("Source changed during build: " + name);
     await writeFile(path.join(stage, "build-manifest.json"), JSON.stringify({
       schema: 1, generatedAt: new Date().toISOString(), preview, entrypoint: "server/index.js", buildId,

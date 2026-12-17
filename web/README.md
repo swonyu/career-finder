@@ -24,10 +24,11 @@ The fixture includes synthetic PDFs. Stop the server with Ctrl+C when you are do
 
 ## What if two tabs save the same draft?
 
-From `web` after `npm ci`, run this check without starting a server.
+From `web` after `npm ci`, check the vault and the editor without starting a server.
 
 ```sh
 node tests/phone-vault.mjs
+node tests/phone-recovery-isolation.mjs
 ```
 
 The [test](tests/phone-vault.mjs#L237-L260) uses two clients with shared in-memory storage and real WebCrypto. After the first save, the stale client gets `changed_elsewhere` until it reloads the draft. The [vault](app/phone/vault.ts#L398-L433) checks the revision before encryption and again at commit.
@@ -66,5 +67,7 @@ npm run test:ssr
 ```
 
 The production build writes to `dist`. The rendering tests exercise that output locally. The development preview and test suite do not deploy the app.
+
+The compiled browser app, PDF worker and stylesheet point to `/third-party-notices.txt`. The build collects the license files for bundled packages, adds [source credits](vendor/embedded-notices.txt) and lists the two font notices. The server Worker carries its own notices in `dist/server/index.js`. Review those credits when updating dependencies.
 
 The included [Noto Sans Arabic](public/fonts/Noto-Sans-Arabic-OFL.txt), [Google Sans](public/brand/Google-Sans-OFL.txt), [UI styles](vendor/shadcn-tailwind-4.13.0.LICENSE.md) and [preview tooling](scripts/vite/sites-vite-plugin.LICENSE) retain their notices. The Google sign-in artwork identifies that sign-in option.
