@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 // error constructors together so instanceof matches the real module graph.
 const result = await build({
   stdin: {
-    contents: 'export { APIError } from "./app/components/api.ts"; export { workspaceFromResponse, acknowledgeWorkspacePublication } from "./app/phone/api.ts"; export { PhoneReadError } from "./app/phone/read-transport.ts"; export * from "./app/phone/historical-text.ts"; export { blankProfile } from "./app/phone/model.ts";',
+    contents: 'export { APIError } from "./app/components/api.ts"; export { workspaceFromResponse, acknowledgeWorkspacePublication } from "./app/phone/api.ts"; export { PhoneReadError } from "./app/phone/read-transport.ts"; export * from "./app/phone/historical-text.ts"; export { blankProfile, mergeFields, profileFields } from "./app/phone/model.ts";',
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
     sourcefile: 'phone-read-test-production.ts',
   },

@@ -30,9 +30,15 @@ From `web` after `npm ci`, run this check without starting a server.
 node tests/phone-vault.mjs
 ```
 
-The [test](tests/phone-vault.mjs#L237-L260) uses two clients with shared in-memory storage and real WebCrypto. After the first save, the stale client gets `changed_elsewhere` until it reloads the draft. The [vault](app/phone/vault.ts#L393-L428) checks the revision before encryption and again at commit.
+The [test](tests/phone-vault.mjs#L237-L260) uses two clients with shared in-memory storage and real WebCrypto. After the first save, the stale client gets `changed_elsewhere` until it reloads the draft. The [vault](app/phone/vault.ts#L398-L433) checks the revision before encryption and again at commit.
 
 To try this with IndexedDB, open the same demo address in two tabs of one browser profile. In both tabs choose **Add job link** and fill in the title and employer. Use a different, previously unsaved job URL in each tab. Finish both forms before saving either one. Save in the first tab, then the second. The second tab should show **This draft changed in another tab** and keep your edits on screen.
+
+In the second tab, choose **Check saved data and keep edits** inside the dialog. Check the fields and save again. Reload **Saved** to see both jobs. The [editor tests](tests/phone-recovery-isolation.mjs) cover this recovery path.
+
+For a profile or application record, edits to separate fields survive the check. If both tabs changed the same field, compare the values and choose **Use saved value** or **Keep my edit** before saving. A recovered profile has no original field history, so review each difference. If a record was deleted elsewhere, export or discard its unfinished edits. Reopen the job to start a new record.
+
+This flow needs a browser that can store a nonextractable encryption key in IndexedDB. If the browser refuses, keep the editor open and use **Export unfinished job link** to keep a readable copy. Treat the file as private.
 
 ## Local preview
 

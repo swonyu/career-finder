@@ -2,7 +2,7 @@
 import { prepareSearchResultReveal } from "./search-focus";
 import { setLanguagePreference, useI18n } from "../i18n/LocaleProvider";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { ArrowRight, ArrowUpRight, Bookmark, Check, ChevronRight, Download, FileText, HelpCircle, LoaderCircle, MapPin, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Settings2, Trash2, UserRound, X } from "lucide-react";
 import { APIError } from "../components/api";
@@ -32,12 +32,12 @@ import { continueApprovedPlan } from "./dispatch";
 import { currentSearchCapacity, freezeCurrentSearch, prepareCurrentSearchChunks, selectCurrentSearchJobs, type FrozenSearch, type SearchSelection } from "./current-search-auto-apply";
 import { stopBatchOnce as stopCapturedBatch, type BatchContext } from "./batch-stop";
 import { HistoricalTextNotice, ApplicationDetails, JobCard, JobShare, Modal, ProfileEditor, Readiness, RecordEditor, RecordSummary, ReviewDetails, presentEmployerRequirement, recoverPhoneFocus } from "./components";
-import { blankJobLinkDraft, receiptLabel, blankProfile, blankRecord, retainRecordJobContext, blankSnapshot, catalogSchema, civilDate, stageNames, stages, checkReview, discoveryPageSchema, discoveryPath, draftProfileSchema, employerAnswerIdentity, employerReviewRequest, emptyEmployerAnswers, emptyFilters, jobIdentity, jobSchema, linkedInFillChanges, linkedInSearch, parseSnapshot, planSchema, profileAnswerKey, profileEssentials, profileRequest, profileSchema, publicURL, saveEmployerAnswer, today, updateRecord, type ApplicationRecord, type PhoneSafety, type RecoveryDraft, type SavedEmployerAnswer, type SavedEmployerAnswers, type Catalog, type DiscoveryPage, type Filters, type Job, type JobLinkDraft, type PhoneSnapshot, type Plan, type Profile, type ProfileSuggestion, type Receipt, type Workspace } from "./model";
+import { mergeFields, profileFields, recordFields, type ProfileField, type RecordField, blankJobLinkDraft, receiptLabel, blankProfile, blankRecord, retainRecordJobContext, blankSnapshot, catalogSchema, civilDate, stageNames, stages, checkReview, discoveryPageSchema, discoveryPath, draftProfileSchema, employerAnswerIdentity, employerReviewRequest, emptyEmployerAnswers, emptyFilters, jobIdentity, jobSchema, linkedInFillChanges, linkedInSearch, parseSnapshot, planSchema, profileAnswerKey, profileEssentials, profileRequest, profileSchema, publicURL, saveEmployerAnswer, today, updateRecord, type ApplicationRecord, type PhoneSafety, type RecoveryDraft, type SavedEmployerAnswer, type SavedEmployerAnswers, type Catalog, type DiscoveryPage, type Filters, type Job, type JobLinkDraft, type PhoneSnapshot, type Plan, type Profile, type ProfileSuggestion, type Receipt, type Workspace } from "./model";
 import { PhoneVaultError, exportPhoneSnapshot, listPhoneSnapshots, loadPhoneSnapshot, removePhoneSnapshot, savePhoneSnapshot } from "./vault";
 
 type Account = { id: string; email: string; name: string } | null;
 type Tab = "search" | "saved" | "apply" | "profile" | "settings";
-type Dialog = { kind: "details"; job: Job } | { kind: "record"; job: Job; record: ApplicationRecord; existed: boolean; scope: string; editorId: string; initialDraft?: ApplicationRecord } | { kind: "remove"; job: Job; scope: string } | { kind: "add"; draft: JobLinkDraft; scope: string; editorId: string } | { kind: "delete-record"; record: ApplicationRecord; scope: string } | { kind: "clear"; scope: string; generation: number } | { kind: "clear-old"; scope: string; updatedAt: string } | { kind: "recover"; draft: RecoveryDraft } | { kind: "versions" } | { kind: "linkedin-suggestion"; accountId: string; workspaceId: string; scope: string; suggestion: ProfileSuggestion; confirmedEmail: string } | { kind: "signin" } | null;
+type Dialog = { kind: "details"; job: Job } | { kind: "record"; job: Job; record: ApplicationRecord; existed: boolean; scope: string; editorId: string; initialDraft?: ApplicationRecord; conflicts?: RecordField[]; removed?: boolean; version?: number; recoveryBase?: ApplicationRecord } | { kind: "remove"; job: Job; scope: string } | { kind: "add"; draft: JobLinkDraft; scope: string; editorId: string } | { kind: "delete-record"; record: ApplicationRecord; scope: string } | { kind: "clear"; scope: string; generation: number } | { kind: "clear-old"; scope: string; updatedAt: string } | { kind: "recover"; draft: RecoveryDraft } | { kind: "versions" } | { kind: "linkedin-suggestion"; accountId: string; workspaceId: string; scope: string; suggestion: ProfileSuggestion; confirmedEmail: string } | { kind: "signin" } | null;
 type Notice = { text: string; values?: readonly number[]; error?: boolean } | null;
 type InstallPrompt = Event & { prompt: () => Promise<{ outcome: "accepted" | "dismissed" }>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type AutoSearch = { id: string; scope: string; accountId: string | null; workspaceId: string | null; frozen: FrozenSearch; selection: SearchSelection; plans: Plan[]; confirmedPlanIds: string[]; preparedJobs: number; phase: "captured" | "preparing" | "prepared" | "sending" | "paused" | "complete" | "stopped" };
@@ -50,6 +50,29 @@ const isConfirmedLiveReceipt = (receipt: Receipt) => receipt.state === "confirme
 
 const discoveryCoverageNotice = "Search covers only the selected public employer boards. Results can change or close; open the employer posting to confirm requirements and location eligibility.";
 const discoveryLimitNotice = "One or more boards reached a job or data-size limit. Filters apply to the retained subset.";
+function FieldConflict({ label, saved, draft, disabled, choose }: {
+  label: string; saved: unknown; draft: unknown; disabled: boolean; choose: (saved: boolean, trigger: HTMLButtonElement) => void;
+}) {
+  const { t } = useI18n();
+  function display(value: unknown) {
+    if (Array.isArray(value)) return displayHistoricalText(value.join(", "));
+    if (value && typeof value === "object" && "name" in value && "sha256" in value) {
+      return displayHistoricalText(String(value.name)) + " · " + String(value.sha256);
+    }
+    return typeof value === "string" ? displayHistoricalText(value) : "";
+  }
+  return <section className="phone-warning" role="group" aria-label={t(label)}>
+    <h3>{t(label)}</h3>
+    <p>{t("Review conflicting fields before saving.")}</p>
+    <p className="preserve-lines"><strong>{t("Saved in this browser")}</strong><br /><bdi>{display(saved) || t("Not added")}</bdi></p>
+    <p className="preserve-lines"><strong>{t("Your edit")}</strong><br /><bdi>{display(draft) || t("Not added")}</bdi></p>
+    <div className="phone-dialog-actions">
+      <button type="button" data-merge-choice className="button secondary" disabled={disabled} onClick={event => choose(true, event.currentTarget)}>{t("Use saved value")}</button>
+      <button type="button" className="button secondary" disabled={disabled} onClick={event => choose(false, event.currentTarget)}>{t("Keep my edit")}</button>
+    </div>
+  </section>;
+}
+
 function discoveryNoticeText(notice: string, t: (source: string) => string): string {
   // Only this known server composition is split. Provider and employer text stay opaque.
   return notice === `${discoveryCoverageNotice} ${discoveryLimitNotice}`
@@ -165,6 +188,8 @@ export default function PhoneApp({ account }: { account: Account }) {
   const [hasQuarantinedEdits, setHasQuarantinedEdits] = useState(false);
   const [dialogDirty, setDialogDirty] = useState(false), [confirmDialogDiscard, setConfirmDialogDiscard] = useState(false);
   const discardHeading = useRef<HTMLHeadingElement>(null);
+  const storageRetryButton = useRef<HTMLButtonElement>(null), retryEditor = useRef<HTMLElement | null>(null);
+  const [profileConflicts, setProfileConflicts] = useState<ProfileField[]>([]);
   const discardReturn = useRef<HTMLElement | null>(null);
   const [olderDrafts, setOlderDrafts] = useState<Array<{ scope: string; updatedAt: string }>>([]);
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
@@ -233,7 +258,7 @@ export default function PhoneApp({ account }: { account: Account }) {
       return;
     }
     const data = local ?? blankSnapshot(scope);
-    const savedProfile = remote && !data.profileDirty ? withPDF(remote.profile, data.profile) : data.profile;
+    const savedProfile = remote && !data.profileDirty && remote.profile.revision >= data.profile.revision ? withPDF(remote.profile, data.profile) : data.profile;
     const next = { ...data, profile: savedProfile, jobs: remote ? mergeJobs(local?.jobs ?? null, remote.jobs) : data.jobs };
     const draft = filterDraftRef.current, edits = startupFilterEdits.current;
     const mergedFilters: Filters = {
@@ -262,7 +287,7 @@ export default function PhoneApp({ account }: { account: Account }) {
   function unfinished(): RecoveryDraft[] {
     const drafts: RecoveryDraft[] = [], savedAt = new Date().toISOString();
     if (formChanged) { profileRecoveryId.current ??= crypto.randomUUID(); drafts.push({ id: profileRecoveryId.current, savedAt, profile }); }
-    if (dialog?.kind === "record" && editorDraft && !same(editorDraft, dialog.record) && recordRecoveryId.current === dialog.editorId && !recordRecoveryLifecycle.current.retired.get(dialog.scope)?.has(dialog.editorId)) { drafts.push({ id: dialog.editorId, savedAt, record: { job: dialog.job, original: dialog.record, draft: editorDraft, existed: dialog.existed } }); }
+    if (dialog?.kind === "record" && editorDraft && !same(editorDraft, dialog.record) && recordRecoveryId.current === dialog.editorId && !recordRecoveryLifecycle.current.retired.get(dialog.scope)?.has(dialog.editorId)) { drafts.push({ id: dialog.editorId, savedAt, record: { job: dialog.job, original: dialog.recoveryBase ?? dialog.record, draft: editorDraft, existed: dialog.existed } }); }
     if (dialog?.kind === "add" && dialogDirty && !closedJobDrafts.current.has(dialog.editorId)) drafts.push({ id: dialog.editorId, savedAt, jobLink: dialog.draft });
     return drafts;
   }
@@ -448,9 +473,9 @@ export default function PhoneApp({ account }: { account: Account }) {
       }
     } finally { busyRef.current = false; setBusy(""); if (identityCheckPending.current) identityCheckRef.current(); }
   }
-  function local(): PhoneSnapshot {
+  function local(access: "write" | "discardEdits" = "write"): PhoneSnapshot {
     if (locked || checkingIdentity || identityUnverified.current || !snapshotRef.current) throw Error("Confirm this page’s account before changing your saved information.");
-    if (storageProblem) throw Error("This phone’s saved data needs attention. Export or reload it before making changes.");
+    if (storageProblem && access !== "discardEdits") throw Error("This phone’s saved data needs attention. Export or reload it before making changes.");
     return snapshotRef.current;
   }
   function online(): Workspace & { workspaceId: string } {
@@ -720,14 +745,59 @@ export default function PhoneApp({ account }: { account: Account }) {
   async function discardRecovery(scope: string, id: string | null, publish: () => boolean = () => true) {
     if (!id) return;
     try { const value = await phoneSafety.discard(scope, id); if (publish()) adoptSafety(scope, value); }
-    catch (error) { if (publish()) setSafetyError("Your saved change was kept, but its recovery copy could not be removed. " + message(error)); }
+    catch { if (publish()) setSafetyError("A recovery copy may still be saved in this browser. Check recovery again."); }
   }
+  function refreshProfile(data: PhoneSnapshot, base: Profile, edits: Profile, changed: boolean) {
+    const remote = workspaceRef.current?.profile;
+    const latest = remote && !data.profileDirty && remote.revision >= data.profile.revision ? withPDF(remote, data.profile) : data.profile;
+    const merged = changed ? mergeFields(base, edits, latest, profileFields, profileConflicts) : null;
+    putSnapshot({ ...data, profile: latest });
+    // A local edit may not silently claim an updated online revision.
+    setProfile(merged ? { ...merged.draft, revision: edits.revision } : latest);
+    setProfileConflicts(merged?.conflicts ?? []);
+    setPlan(null); setReviewAccepted(false);
+  }
+
+  function refreshRecord(editor: Extract<Dialog, { kind: "record" }>, draft: ApplicationRecord, data: PhoneSnapshot) {
+    const latest = data.records.find(value => value.identity === editor.record.identity);
+    if (editor.removed || editor.existed && !latest) {
+      // Retain the original for recovery and export, never turn a deletion into an add.
+      setDialog({ ...editor, initialDraft: draft, removed: true });
+      setEditorDraft(draft);
+      return;
+    }
+    const record = latest ?? editor.record;
+    const merged = mergeFields(editor.record, draft, record, recordFields, editor.conflicts);
+    setDialog({ ...editor, record, existed: Boolean(latest), initialDraft: merged.draft,
+      version: (editor.version ?? 0) + 1, conflicts: merged.conflicts,
+      recoveryBase: merged.conflicts.length ? editor.recoveryBase ?? editor.record : undefined });
+    setEditorDraft(merged.draft);
+  }
+
+  function resolveProfileConflict(key: ProfileField, useSaved: boolean, trigger: HTMLButtonElement) {
+    retryEditor.current = trigger.closest("dialog, main");
+    const data = local();
+    if (useSaved) setProfile(previous => ({ ...previous, [key]: data.profile[key] }));
+    setProfileConflicts(previous => previous.filter(field => field !== key));
+  }
+  function resolveRecordConflict(key: RecordField, useSaved: boolean, trigger: HTMLButtonElement) {
+    retryEditor.current = trigger.closest("dialog, main");
+    if (dialog?.kind !== "record" || !editorDraft || dialog.removed || !dialog.conflicts?.includes(key)) return;
+    const draft = useSaved ? { ...editorDraft, [key]: dialog.record[key] } : editorDraft;
+    const conflicts = dialog.conflicts.filter(field => field !== key);
+    setEditorDraft(draft);
+    setDialog({ ...dialog, conflicts, initialDraft: draft, version: (dialog.version ?? 0) + 1,
+      recoveryBase: conflicts.length ? dialog.recoveryBase : undefined });
+  }
+
   const retryStorage = () => run("Checking saved browser data", async generation => {
     const current = snapshotRef.current; if (!current) throw Error("Reload this account before opening its saved browser data.");
-    await preserveUnfinished(current.scope, unfinished());
+    await preserveUnfinished(current.scope, unfinished()); assertCurrent(generation, current.scope);
     const latest = await loadPhoneSnapshot(current.scope); assertCurrent(generation, current.scope);
-    putSnapshot(latest ?? blankSnapshot(current.scope)); setStorageProblem(""); setStorageCode("");
-    if (dialog?.kind === "record" && editorDraft) { const record = latest?.records.find(value => value.identity === dialog.record.identity); setDialog({ ...dialog, record: record ?? blankRecord(dialog.job), existed: Boolean(record), initialDraft: editorDraft }); }
+    const data = latest ?? blankSnapshot(current.scope);
+    refreshProfile(data, current.profile, profile, formChanged);
+    if (dialog?.kind === "record" && editorDraft) refreshRecord(dialog, editorDraft, data);
+    setStorageProblem(""); setStorageCode("");
     setNotice({ text: "Saved data checked. Your unfinished edits are still on this page. Compare the saved version before choosing Save again." });
   });
   const recoverLocked = (exportOnly = false) => run("Confirming the original account", async generation => {
@@ -745,8 +815,12 @@ export default function PhoneApp({ account }: { account: Account }) {
     if (scope !== saved.snapshot.scope) throw Error("This account now uses a different workspace. Export these unfinished edits first; earlier workspace drafts stay separate.");
     const latest = await loadPhoneSnapshot(scope); assertRecovery();
     const safety = await phoneSafety.load(scope); assertRecovery();
-    await putWorkspace(current); assertRecovery(); putSnapshot(latest ?? saved.snapshot); setProfile(saved.profile); setFormChanged(saved.formChanged); setEditorDraft(saved.editorDraft);
-    setDialog(saved.dialog?.kind === "record" ? { ...saved.dialog, initialDraft: saved.editorDraft ?? undefined } : saved.dialog);
+    await putWorkspace(current); assertRecovery();
+    const data = latest ?? blankSnapshot(scope);
+    refreshProfile(data, saved.snapshot.profile, saved.profile, saved.formChanged);
+    setFormChanged(saved.formChanged);
+    if (saved.dialog?.kind === "record" && saved.editorDraft) refreshRecord(saved.dialog, saved.editorDraft, data);
+    else { setDialog(saved.dialog); setEditorDraft(saved.editorDraft); }
     setDialogDirty(Boolean(saved.dialogDirty));
     setSafetyState(safety); setSafetyError(""); setStorageProblem(""); setStorageCode(""); identityUnverified.current = false; setCheckingIdentity(false); setLocked(false); quarantine.current = null; setHasQuarantinedEdits(false); setRecoveryStatus("");
     setNotice({ text: "Original account confirmed. Your unfinished edits are back; review the saved version before saving them." });
@@ -798,7 +872,9 @@ export default function PhoneApp({ account }: { account: Account }) {
     } catch (error) { setNotice({ text: message(error), error: true }); }
   };
   const discardDialogEdits = () => run("Discarding unfinished edits", async generation => {
-    const data = local(), current = dialog;
+    // A blocked main draft must not trap an editor. Discard only removes its
+    // own recovery copy and still requires the current account and scope.
+    const data = local("discardEdits"), current = dialog;
     let recordVersion: number | null = null;
     if (current?.kind === "add") {
       if (data.scope !== current.scope) throw Error("This job-link draft belongs to a different workspace. Open it again.");
@@ -860,6 +936,8 @@ export default function PhoneApp({ account }: { account: Account }) {
   const saveRecord = (draft: ApplicationRecord, clearApplied: boolean) => run("Saving application record", async generation => {
     if (dialog?.kind !== "record") return;
     const data = local(), editorId = dialog.editorId; if (data.scope !== dialog.scope || recordRecoveryId.current !== editorId) throw Error("This record belongs to a different workspace. Open it again.");
+    if (dialog.removed) throw Error("This record was removed in another tab. Export your edits or discard them and reopen the job.");
+    if (dialog.conflicts?.length) throw Error("Review conflicting fields before saving.");
     const current = data.records.find(row => row.identity === dialog.record.identity);
     if (dialog.existed ? !current || !same(current, dialog.record) : current) throw Error("This application record changed. Close it and reopen the latest version.");
     const updated = updateRecord(current ?? dialog.record, draft, clearApplied);
@@ -909,10 +987,12 @@ export default function PhoneApp({ account }: { account: Account }) {
     } finally { if (pdfCheck.current === controller) pdfCheck.current = null; }
   }); };
   const saveLocalProfile = () => run("Saving phone draft", async generation => {
+    if (profileConflicts.length) throw Error("Review conflicting fields before saving.");
     const data = local(), value = draftProfileSchema.parse({ ...profile, skills: [...new Set(profile.skills.map(skill => skill.trim()).filter(Boolean))] });
     await persist({ ...data, profile: value, profileDirty: true }, generation); await discardRecovery(data.scope, profileRecoveryId.current); profileRecoveryId.current = null; setProfile(value); setFormChanged(false); setPlan(null); setReviewAccepted(false); setNotice({ text: "Profile saved on this phone. This save did not upload your CV." });
   });
   const saveOnlineProfile = () => run("Saving profile online", async generation => {
+    if (profileConflicts.length) throw Error("Review conflicting fields before saving.");
     const data = local(), current = online();
     if (profile.revision !== current.profile.revision) { setDialog({ kind: "versions" }); throw Error("Your online profile has changed. Compare the two versions before saving."); }
     if (profile.resume && !profile.resume.dataBase64 && (profile.resume.sha256 !== current.profile.resume?.sha256 || profile.resume.name !== current.profile.resume?.name || profile.resume.size !== current.profile.resume?.size)) throw Error("Choose this CV’s original PDF again before replacing the online CV. A filename alone cannot restore its contents.");
@@ -1219,12 +1299,36 @@ export default function PhoneApp({ account }: { account: Account }) {
     const recovered = { ...draft, id: crypto.randomUUID(), savedAt: new Date().toISOString() };
     const safety = await phoneSafety.recover(data.scope, recovered); assertCurrent(generation, data.scope); adoptSafety(data.scope, safety);
     recordRecoveryLifecycle.current.editorVersion++;
-    if (recovered.profile) { profileRecoveryId.current = recovered.id; setProfile(recovered.profile); setFormChanged(true); setDialog(null); navigate("profile"); }
-    else if (recovered.record) { const saved = data.records.find(value => value.identity === recovered.record!.original.identity); recordRecoveryId.current = recovered.id; setEditorDraft(recovered.record.draft); setDialog({ kind: "record", job: recovered.record.job, record: saved ?? blankRecord(recovered.record.job), existed: Boolean(saved), scope: data.scope, editorId: recovered.id, initialDraft: recovered.record.draft }); }
+    if (recovered.profile) {
+      profileRecoveryId.current = recovered.id;
+      setProfileConflicts(mergeFields(null, recovered.profile, data.profile, profileFields).conflicts);
+      setProfile(recovered.profile); setFormChanged(true); setDialog(null); navigate("profile");
+    } else if (recovered.record) {
+      const { job, original, existed, draft } = recovered.record;
+      recordRecoveryId.current = recovered.id;
+      refreshRecord({ kind: "record", job, record: original, existed, scope: data.scope, editorId: recovered.id }, draft, data);
+    }
     else if (recovered.jobLink) { setEditorDraft(null); setDialog({ kind: "add", draft: recovered.jobLink, scope: data.scope, editorId: recovered.id }); setDialogDirty(true); setConfirmDialogDiscard(false); }
     setReviewAccepted(false); setNotice({ text: "Recovered edits are open. Your saved information is unchanged until you choose Save. Compare the saved version first." });
   });
 
+  // Native dialogs make the rest of the page inert. Keep recovery in the open editor.
+  useLayoutEffect(() => {
+    if (busy) return;
+    const editor = retryEditor.current ?? storageRetryButton.current?.closest("dialog");
+    retryEditor.current = null;
+    if (!editor?.isConnected || editor.matches("dialog:not([open])") || checkingIdentity || identityUnverified.current || locked) return;
+    const owner = editor.ownerDocument, active = owner.activeElement;
+    if (!owner.hasFocus() || active?.isConnected && active !== owner.body && active !== owner.documentElement && active !== editor) return;
+    // After React removes the chosen action, prefer the next decision, then
+    // the active editor. Never steal focus from a control the user selected.
+    const target = storageRetryButton.current ?? editor.querySelector<HTMLElement>("[data-merge-choice]") ??
+      editor.querySelector<HTMLElement>("dialog form input, dialog form select, dialog form textarea, input[autocomplete='given-name']") ??
+      editor.querySelector("h1");
+    if (target && editor.contains(target) && !target.matches(":disabled") && !target.closest("[hidden], [inert]")) target.focus();
+  }, [busy, storageProblem, checkingIdentity, locked, profileConflicts, dialog]);
+
+  const checkSavedData = storageProblem && !["damaged", "unsupported"].includes(storageCode) && <button className="button secondary" disabled={Boolean(busy)} ref={storageRetryButton} onClick={event => { retryEditor.current = event.currentTarget.closest("dialog, main"); void retryStorage(); }}>{t("Check saved data and keep edits")}</button>;
   const discardConfirmation = confirmDialogDiscard && <section className="phone-warning" role="alert"><h3 ref={discardHeading} tabIndex={-1}>{t("Discard these unsaved changes?")}</h3><p>{t("Your earlier saved information will stay. The unfinished changes in this form will be lost.")}</p><div className="phone-dialog-actions"><button className="button secondary" onClick={keepEditing}>{t("Keep editing")}</button><button className="button danger" onClick={() => void discardDialogEdits()}>{t("Discard changes")}</button></div></section>;
 
   const jobs = snapshot?.jobs ?? [], records = snapshot?.records ?? [], recordsByID = new Map(records.map(record => [record.identity, record]));
@@ -1299,7 +1403,7 @@ export default function PhoneApp({ account }: { account: Account }) {
         download(JSON.stringify({ format: "Career Finder historical text recovery", version: 1, scope: saved?.scope, transport, legacyText: evidence?.legacyText ?? [], originalWorkspace: current, originalDraft: saved, unfinishedProfile: profile, originalText: historicalTextFields({ current, saved, profile }) }, null, 2), "Career-Finder-historical-recovery.json");
       })}>{t("Export original text and records")}</button>{originalRecoveryURL && <a className="button secondary" href={originalRecoveryURL}>{t("Download complete recovery copy")}</a>}<p className="phone-note">{t("Keep this recovery file private. It includes original saved details.")}</p></section>}
       {!checkingIdentity && !locked && workspace?.deleting && <section className="phone-warning"><h2>{t("Account deletion is in progress")}</h2><p>{t("New online changes are paused. Finish deletion in Account; your phone records stay separate.")}</p><a className="button secondary full" href="/account">{t("Open Account")}</a></section>}
-      {storageProblem && !checkingIdentity && !locked && <section className="phone-warning"><h2>{t("Your saved data needs attention")}</h2><p>{t(storageProblem)}</p><p>{t("Your last successfully saved draft has been preserved. Unfinished edits are separate. Export a recovery copy and keep this browser’s data until recovery is complete. An encrypted recovery file may still need the key stored in this browser.")}</p><div className="phone-actions"><button className="button secondary" disabled={Boolean(busy)} onClick={() => void run("Exporting recovery copy", async generation => { assertCurrent(generation); if (locked || account && workspaceRef.current?.accountId !== account.id) throw Error("Confirm this account before exporting its saved data."); const scope = snapshotRef.current?.scope ?? (account ? `account:${encodeURIComponent(account.id)}:${workspaceRef.current?.workspaceId ?? "new"}` : "guest"); const value = await exportPhoneSnapshot(scope); assertCurrent(generation); download(value, "Career-Finder-phone-recovery.json"); })}>{t("Export saved recovery copy")}</button><button className="button secondary" disabled={Boolean(busy)} onClick={() => void run("Exporting unfinished edits", async () => exportUnfinished())}>{t("Export unfinished edits")}</button>{!["damaged", "unsupported"].includes(storageCode) && <button className="button secondary" disabled={Boolean(busy)} onClick={() => void retryStorage()}>{t("Check saved data and keep edits")}</button>}<button className="text-button" onClick={() => window.location.reload()}>{t("Reload page")}</button><button className="text-button danger-text" onClick={() => setDialog({ kind: "clear", scope: snapshotRef.current?.scope ?? (account ? `account:${encodeURIComponent(account.id)}:${workspaceRef.current?.workspaceId ?? "new"}` : "guest"), generation: epoch.current })}>{t("Reset this phone’s data")}</button></div></section>}
+      {storageProblem && !checkingIdentity && !locked && <section className="phone-warning"><h2>{t("Your saved data needs attention")}</h2><p>{t(storageProblem)}</p><p>{t("Any previously saved draft remains unchanged. Unfinished edits are separate. Export a recovery copy and keep this browser’s data until recovery is complete. An encrypted recovery file may still need the key stored in this browser.")}</p><div className="phone-actions"><button className="button secondary" disabled={Boolean(busy)} onClick={() => void run("Exporting recovery copy", async generation => { assertCurrent(generation); if (locked || account && workspaceRef.current?.accountId !== account.id) throw Error("Confirm this account before exporting its saved data."); const scope = snapshotRef.current?.scope ?? (account ? `account:${encodeURIComponent(account.id)}:${workspaceRef.current?.workspaceId ?? "new"}` : "guest"); const value = await exportPhoneSnapshot(scope); assertCurrent(generation); download(value, "Career-Finder-phone-recovery.json"); })}>{t("Export saved recovery copy")}</button><button className="button secondary" disabled={Boolean(busy)} onClick={() => void run("Exporting unfinished edits", async () => exportUnfinished())}>{t("Export unfinished edits")}</button>{dialog?.kind !== "add" && dialog?.kind !== "record" && checkSavedData}<button className="text-button" onClick={() => window.location.reload()}>{t("Reload page")}</button><button className="text-button danger-text" onClick={() => setDialog({ kind: "clear", scope: snapshotRef.current?.scope ?? (account ? `account:${encodeURIComponent(account.id)}:${workspaceRef.current?.workspaceId ?? "new"}` : "guest"), generation: epoch.current })}>{t("Reset this phone’s data")}</button></div></section>}
       {loading && <p className="phone-note" role="status">{t("Opening your private saved information…")}</p>}
       {!checkingIdentity && !locked && safetyError && <section className="phone-warning" role="alert"><h2>{t("Private recovery needs attention")}</h2><p>{t(safetyError)}</p><div className="phone-actions"><button className="button secondary" disabled={Boolean(busy)} onClick={() => void run("Exporting unfinished edits", async () => exportUnfinished())}>{t("Export unfinished edits")}</button><button className="button secondary" disabled={Boolean(busy)} onClick={() => void run("Checking private recovery", async generation => { const data = local(); await preserveUnfinished(data.scope, unfinished()); const value = await phoneSafety.load(data.scope); assertCurrent(generation, data.scope); adoptSafety(data.scope, value); })}>{t("Check recovery again")}</button></div></section>}
       {!checkingIdentity && !locked && recoverableDrafts.length > 0 && <details className="phone-card phone-disclosure"><summary>{t("Recover unfinished edits ")}<span>{t("Private recovery drafts kept for this workspace: {0}", [formatNumber(recoverableDrafts.length, language)])}</span></summary><p className="phone-note">{t("Recovery copies do not replace saved records or upload anything. Open one to compare, restore, export, or discard it.")}</p>{recoverableDrafts.map(draft => <button key={draft.id} className="phone-settings-link" disabled={Boolean(busy)} onClick={() => setDialog({ kind: "recover", draft })}><span>{draft.profile ? t("Profile draft") : draft.jobLink ? <><bdi>{displayHistoricalText(draft.jobLink.title) || t("Job link draft")}</bdi>{draft.jobLink.company && <> · <bdi>{displayHistoricalText(draft.jobLink.company)}</bdi></>}</> : <><bdi>{displayHistoricalText(draft.record?.job.title)}</bdi> · <bdi>{displayHistoricalText(draft.record?.job.company)}</bdi></>}<small>{t("Saved ")}<bdi>{displayTime(draft.savedAt)}</bdi></small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</details>}
@@ -1439,7 +1543,8 @@ export default function PhoneApp({ account }: { account: Account }) {
         {workspace?.emailUpdateRequired && <section className="phone-warning"><h2>{t("Your connected email changed")}</h2><p>{t("Confirm ")}<bdi dir="ltr">{workspace.accountEmail}</bdi> {t(" before preparing another application.")}</p><button className="button primary full" disabled={Boolean(busy) || loading} onClick={() => void openWorkspace()}>{t("Confirm connected email")}</button></section>}
         {(profilesDiffer || formChanged && workspace?.workspaceId) && <section className="phone-inline-note"><p>{profile.revision !== workspace?.profile.revision ? t("Your online profile changed. Compare it with your phone draft before replacing either version.") : t("You have a phone draft. Save it online when you want to use it for applications.")}</p><button className="text-button" disabled={Boolean(busy)} onClick={() => setDialog({ kind: "versions" })}>{t("Compare profile versions")}</button></section>}
         {workspace?.workspaceId && workspace.profileSuggestion && snapshot?.scope && Object.keys(linkedInFillChanges(profile,workspace.profileSuggestion)).length > 0 && <section className="phone-inline-note"><p>{t("LinkedIn has basic details available for empty profile fields. Review them before copying anything into this phone draft.")}</p><button className="button secondary" disabled={cannotSave} onClick={() => setDialog({ kind: "linkedin-suggestion", accountId: workspace.accountId, workspaceId: workspace.workspaceId!, scope: snapshot.scope, suggestion: { ...workspace.profileSuggestion! }, confirmedEmail: workspace.confirmedEmail })}>{t("Review LinkedIn details")}</button></section>}
-        <fieldset className="phone-form-fieldset" disabled={cannotSave}><ProfileEditor profile={profile} onChange={value => { setProfile(previous => ({ ...previous, ...value })); setFormChanged(true); setReviewAccepted(false); }} onPDF={readPDF} onSaveLocal={saveLocalProfile} onSaveOnline={saveOnlineProfile} accountEmail={workspace?.accountEmail} hasWorkspace={Boolean(workspace?.workspaceId)} busy={Boolean(busy)} changed={formChanged} /></fieldset>
+        {snapshot && profileConflicts.map(key => <FieldConflict key={key} label={profileFields[key]} saved={snapshot.profile[key]} draft={profile[key]} disabled={cannotSave} choose={(saved, trigger) => resolveProfileConflict(key, saved, trigger)} />)}
+        <fieldset className="phone-form-fieldset" disabled={cannotSave || profileConflicts.length > 0}><ProfileEditor profile={profile} onChange={value => { setProfile(previous => ({ ...previous, ...value })); setFormChanged(true); setReviewAccepted(false); }} onPDF={readPDF} onSaveLocal={saveLocalProfile} onSaveOnline={saveOnlineProfile} accountEmail={workspace?.accountEmail} hasWorkspace={Boolean(workspace?.workspaceId)} busy={Boolean(busy)} changed={formChanged} /></fieldset>
         <button className="phone-link-card" onClick={() => navigate("settings")}><div><strong>{t("Looking for account or privacy controls?")}</strong><span>{t("Appearance, sign-in connections and data exports are in Settings.")}</span></div><Settings2 size={21} aria-hidden="true" /></button>
       </>}
 
@@ -1477,10 +1582,15 @@ export default function PhoneApp({ account }: { account: Account }) {
       setProfile(previous=>({...previous,...linkedInFillChanges(previous,dialog.suggestion)}));setFormChanged(true);setReviewAccepted(false);setDialog(null);setNotice({text:"LinkedIn details were copied into empty phone draft fields. Review and save your profile when ready."});
     }}>{t("Fill empty fields")}</button></div></Modal>}
     {dialog?.kind === "details" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={displayHistoricalText(dialog.job.title)} busy={Boolean(busy)} onClose={() => setDialog(null)}><p className="phone-company" dir="auto">{displayHistoricalText(dialog.job.company)}</p><p className="phone-note phone-source-domain">{t("Job page:")} <bdi dir="ltr">{new URL(dialog.job.url).hostname}</bdi></p>{dialog.job.location && <p dir="auto">{displayHistoricalText(dialog.job.location)}</p>}{dialog.job.summary && <p className="phone-detail-summary" dir="auto">{dialog.job.summary}</p>}{dialog.job.checkedAt && <p className="phone-note">{t("Checked ")}<bdi>{displayTime(dialog.job.checkedAt)}</bdi>{t(". Confirm current details on the employer’s page.")}</p>}<RecordSummary record={detailRecord} /><JobShare key={dialog.job.url} job={dialog.job} /><a className="button primary full" href={dialog.job.url} target="_blank" rel="noopener noreferrer">{t("Open employer page ")}<ArrowUpRight size={18} aria-hidden="true" /></a><p className="phone-note">{t("Opening a page does not submit an application. Complete the employer’s form, then record your progress here.")}</p>{detailRecord && civilDate(detailRecord.followUpDate) && <details className="phone-disclosure"><summary>{t("Calendar reminder")}</summary><p className="phone-note">{t("Download the saved follow-up day for your calendar. No private notes are included. You choose whether to import it; alerts and later changes are managed in your calendar.")}</p><button className="button secondary full" disabled={cannotSave} onClick={() => void exportFollowUp(detailRecord)}><Download size={18} aria-hidden="true" />{t("Download follow-up reminder (.ics)")}</button></details>}<div className="phone-dialog-stack"><button className="button secondary full" disabled={cannotSave} onClick={() => editRecord(dialog.job)}>{t("Edit application record")}</button>{!jobs.some(job => jobIdentity(job.url) === jobIdentity(dialog.job.url)) ? <button className="button secondary full" disabled={cannotSave} onClick={() => void saveJob(dialog.job)}>{t("Save job")}</button> : <button className="text-button danger-text" disabled={cannotSave} onClick={() => setDialog({ kind: "remove", job: dialog.job, scope: local().scope })}>{t("Remove bookmark")}</button>}</div></Modal>}
-    {dialog?.kind === "record" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Application record")} busy={Boolean(busy)} onClose={requestDialogClose}>{discardConfirmation}<p className="phone-detail-summary" dir="auto"><strong><bdi>{displayHistoricalText(dialog.job.title)}</bdi></strong><br /><bdi>{displayHistoricalText(dialog.job.company)}</bdi>{dialog.job.location && <span className="phone-record-location"><MapPin size={15} aria-hidden="true" /><bdi>{displayHistoricalText(dialog.job.location)}</bdi></span>}</p><RecordEditor key={dialog.editorId} record={dialog.record} initialDraft={dialog.initialDraft} onDraftChange={setEditorDraft} onSave={(value, clear) => void saveRecord(value, clear)} onCancel={requestDialogClose} onDirtyChange={setDialogDirty} busy={Boolean(busy)} />{((editorDraft && dialogDirty) || dialog.existed) && <div className="phone-record-actions">{editorDraft && dialogDirty && <button className="text-button" disabled={Boolean(busy)} onClick={exportRecordDraft}>{t("Export unfinished record")}</button>}{dialog.existed && <button className="text-button danger-text" disabled={Boolean(busy)} onClick={event => { if (dialogDirty) { rememberDiscardOpener(event.currentTarget); return; } setDialog({ kind: "delete-record", record: dialog.record, scope: dialog.scope }); }}>{t("Delete this private record")}</button>}</div>}</Modal>}
+    {dialog?.kind === "record" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Application record")} busy={Boolean(busy)} onClose={requestDialogClose}>{discardConfirmation}{!confirmDialogDiscard && checkSavedData}<p className="phone-detail-summary" dir="auto"><strong><bdi>{displayHistoricalText(dialog.job.title)}</bdi></strong><br /><bdi>{displayHistoricalText(dialog.job.company)}</bdi>{dialog.job.location && <span className="phone-record-location"><MapPin size={15} aria-hidden="true" /><bdi>{displayHistoricalText(dialog.job.location)}</bdi></span>}</p>
+      {dialog.removed ? <p className="phone-warning" role="alert" tabIndex={-1} data-merge-choice>{t("This record was removed in another tab. Export your edits or discard them and reopen the job.")}</p>
+        : editorDraft && dialog.conflicts?.map(key => <FieldConflict key={key} label={recordFields[key]} saved={dialog.record[key]} draft={editorDraft[key]} disabled={cannotSave} choose={(saved, trigger) => resolveRecordConflict(key, saved, trigger)} />)}
+      <fieldset disabled={dialog.removed || Boolean(dialog.conflicts?.length)}>
+      <RecordEditor key={dialog.editorId + ":" + (dialog.version ?? 0)} record={dialog.record} initialDraft={dialog.initialDraft} onDraftChange={setEditorDraft} onSave={(value, clear) => void saveRecord(value, clear)} onCancel={requestDialogClose} onDirtyChange={setDialogDirty} busy={Boolean(busy)} /></fieldset>
+      {((editorDraft && dialogDirty) || dialog.existed) && <div className="phone-record-actions">{editorDraft && dialogDirty && <button className="text-button" disabled={Boolean(busy)} onClick={exportRecordDraft}>{t("Export unfinished record")}</button>}{dialog.existed && !dialog.removed && <button className="text-button danger-text" disabled={Boolean(busy)} onClick={event => { if (dialogDirty) { rememberDiscardOpener(event.currentTarget); return; } setDialog({ kind: "delete-record", record: dialog.record, scope: dialog.scope }); }}>{t("Delete this private record")}</button>}</div>}</Modal>}
     {dialog?.kind === "remove" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Remove this bookmark?")} busy={Boolean(busy)} onClose={() => setDialog(null)}><p dir="auto">{displayHistoricalText(dialog.job.title)}</p><p className="phone-detail-summary" dir="auto">{t("Your application stage, notes, and follow-up date will stay in Saved as an application record. This does not withdraw an application or delete an online receipt.")}</p><div className="phone-dialog-actions"><button className="button secondary" disabled={Boolean(busy)} onClick={() => setDialog(null)}>{t("Keep bookmark")}</button><button className="button danger" disabled={Boolean(busy)} onClick={() => void removeBookmark()}>{t("Remove bookmark")}</button></div></Modal>}
     {dialog?.kind === "add" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Save a job link")} busy={Boolean(busy)} onClose={requestDialogClose}>
-      {discardConfirmation}
+      {discardConfirmation}{!confirmDialogDiscard && checkSavedData}
       <form onSubmit={event => { event.preventDefault(); void saveAddedJob(); }}>
         <p className="phone-note">{t("Save a public job page from an employer or job board. The link stays on this phone until you prepare an online application.")}</p>
         <label>{t("Job link")}<input name="url" type="url" dir="ltr" required maxLength={2048} placeholder="https://…" autoCapitalize="none" autoCorrect="off" value={dialog.draft.url} onChange={event => editAddedJob({ url: event.target.value })} /></label>
@@ -1495,6 +1605,6 @@ export default function PhoneApp({ account }: { account: Account }) {
     {dialog?.kind === "clear-old" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Erase this earlier browser draft?")} busy={Boolean(busy)} onClose={() => setDialog(null)}><p>{t("Draft saved ")}<bdi>{displayTime(dialog.updatedAt)}</bdi>{t(". This removes that earlier workspace’s profile draft, CV copy, bookmarks, private records, and unfinished recovery copies from this browser. Other workspaces and online data stay in place. Stop locks are retained.")}</p><p>{t("Export this draft before erasing it if you want a readable copy.")}</p><div className="phone-dialog-actions"><button className="button secondary" disabled={Boolean(busy)} onClick={() => setDialog(null)}>{t("Keep draft")}</button><button className="button danger" disabled={Boolean(busy)} onClick={() => void run("Erasing earlier browser draft", async generation => { if (dialog?.kind !== "clear-old" || !account || !dialog.scope.startsWith(`account:${encodeURIComponent(account.id)}:`) || dialog.scope === snapshotRef.current?.scope || !olderDrafts.some(row => row.scope === dialog.scope)) throw Error("Confirm this earlier draft’s account before erasing it."); const scope = dialog.scope; assertCurrent(generation); await phoneSafety.clearRecovery(scope); assertCurrent(generation); await removePhoneSnapshot(scope); assertCurrent(generation); setOlderDrafts(previous => previous.filter(row => row.scope !== scope)); setDialog(null); setNotice({ text: "That earlier workspace’s personal browser draft was erased. Other drafts and online data were kept." }); })}>{t("Erase earlier draft")}</button></div></Modal>}
     {dialog?.kind === "recover" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={dialog.draft.profile ? t("Recover profile edits") : dialog.draft.jobLink ? t("Recover job-link edits") : t("Recover application-record edits")} busy={Boolean(busy)} onClose={() => setDialog(null)}><p>{t("Recovery copy saved ")}<bdi>{displayTime(dialog.draft.savedAt)}</bdi>{t(". Opening it does not overwrite saved records or upload anything. Any other unfinished profile edits on this page will be kept as a separate recovery copy first.")}</p>{dialog.draft.jobLink && <dl className="phone-review-data">{([["Job link", dialog.draft.jobLink.url], ["Job title", dialog.draft.jobLink.title], ["Employer", dialog.draft.jobLink.company], ["Location", dialog.draft.jobLink.location]] as const).map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd dir="auto">{displayHistoricalText(value) || t("Not added")}</dd></div>)}</dl>}{dialog.draft.record && <><h3 dir="auto">{displayHistoricalText(dialog.draft.record.job.title)}</h3><p dir="auto">{displayHistoricalText(dialog.draft.record.job.company)}</p><p className="preserve-lines" dir="auto">{displayHistoricalText(dialog.draft.record.draft.note) || t("No private note in this draft.")}</p></>}<div className="phone-dialog-stack"><button className="button primary full" disabled={cannotSave} onClick={() => void restoreRecovery(dialog.draft)}>{t("Open recovered edits")}</button><button className="button secondary full" disabled={Boolean(busy)} onClick={() => download(JSON.stringify(dialog.draft, null, 2), "Career-Finder-recovered-edits.json")}>{t("Export this recovery copy")}</button><button className="text-button danger-text" disabled={Boolean(busy)} onClick={() => void run("Discarding recovery copy", async generation => { const data = local(); const id = dialog.draft.id; adoptSafety(data.scope, await phoneSafety.discard(data.scope, id, dialog.draft.savedAt)); assertCurrent(generation, data.scope); setDialog(null); setNotice({ text: "That unfinished recovery copy was removed. Your saved profile and application records were kept." }); })}>{t("Discard this recovery copy")}</button></div></Modal>}
     {dialog?.kind === "delete-record" && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Delete this private application record?")} busy={Boolean(busy)} onClose={() => setDialog(null)}><p><strong><bdi>{displayHistoricalText(dialog.record.title)}</bdi></strong> · <bdi>{displayHistoricalText(dialog.record.company)}</bdi></p><p>{t("This removes its private notes, dates, stage, and your personal applied mark from this browser. If the job is bookmarked, the bookmark stays. Employer-held applications and online receipts are unchanged. Removing an applied mark may allow another application review, so check the employer’s outcome before applying again.")}</p><div className="phone-dialog-actions"><button className="button secondary" disabled={Boolean(busy)} onClick={() => setDialog(null)}>{t("Keep record")}</button><button className="button danger" disabled={cannotSave} onClick={() => void run("Deleting private application record", async generation => { const data = local(); if (dialog?.kind !== "delete-record" || data.scope !== dialog.scope || !same(data.records.find(value => value.identity === dialog.record.identity), dialog.record)) throw Error("This record changed. Open the current version before deleting it."); if (workspaceRef.current?.activePlanIds.some(id => { const review = workspaceRef.current?.recoverablePlans.find(plan => plan.id === id); return !review || review.items.some(item => jobIdentity(item.job.url) === dialog.record.identity); })) throw Error("Stop its approved review before deleting this private applied mark."); const identity = dialog.record.identity; await persist({ ...data, records: data.records.filter(value => value.identity !== identity) }, generation); setDialog(null); setEditorDraft(null); setNotice({ text: "Private record deleted. Any saved bookmark remains. Online receipts and employer-held applications are unchanged." }); })}>{t("Delete private record")}</button></div></Modal>}
-    {dialog?.kind === "versions" && workspace && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Compare profile versions")} busy={Boolean(busy)} onClose={() => setDialog(null)}><p className="phone-note">{t("Compare the essentials, then choose which version to keep editing. Replacing the online profile still requires Save profile online.")}</p><div className="phone-version-grid">{([{ name: "Phone draft", value: profile }, { name: "Online profile", value: workspace.profile }]).map(version => <section key={version.name}><h3>{t(version.name)}</h3><dl><dt>{t("Name")}</dt><dd dir="auto">{displayHistoricalText([version.value.firstName, version.value.lastName].filter(Boolean).join(" ")) || t("Not added")}</dd><dt>{t("Email")}</dt><dd dir="auto">{displayHistoricalText(version.value.email) || t("Not added")}</dd><dt>{t("CV")}</dt><dd dir="auto">{displayHistoricalText(version.value.resume?.name) || t("Not added")}</dd><dt>{t("LinkedIn")}</dt><dd dir="auto">{version.value.linkedin || t("Not added")}</dd><dt>{t("Portfolio")}</dt><dd dir="auto">{version.value.website || t("Not added")}</dd></dl><details><summary>{t("All profile details")}</summary><dl>{[{ label: "Phone", text: version.value.phone }, { label: "City", text: version.value.city }, { label: "Country or region", text: countryName(version.value.country) }, { label: "Headline", text: version.value.headline }, { label: "Skills", text: version.value.skills.join(", ") }, { label: "Target roles", text: version.value.targetRoles.join(", ") }, { label: "Target countries", text: version.value.targetCountries.map(countryName).join(language === "ar" ? "، " : ", ") }, { label: "Work preferences", text: version.value.workModes.map(workModeLabel).join(language === "ar" ? "، " : ", ") }, { label: "Experience level", text: experienceLabel(version.value.experienceLevel) }, { label: "CV size", text: version.value.resume ? t("{0} bytes", [formatNumber(version.value.resume.size, language)]) : "" }, { label: "CV fingerprint", text: version.value.resume?.sha256 ?? "" }].map(field => <div key={field.label}><dt>{t(field.label)}</dt><dd dir="auto">{displayHistoricalText(field.text) || t("Not added")}</dd></div>)}</dl></details></section>)}</div><div className="phone-dialog-stack"><button className="button primary full" disabled={Boolean(busy)} onClick={() => { setProfile(previous => ({ ...previous, revision: workspace.profile.revision })); setFormChanged(true); setDialog(null); setNotice({ text: "Your phone draft is ready to edit. Save profile online only when you want to replace the online version." }); }}>{t("Keep editing phone draft")}</button><button className="button secondary full" disabled={Boolean(busy)} onClick={() => void run("Using online profile", async generation => { const data = local(), value = withPDF(workspace.profile, profile); await persist({ ...data, profile: value, profileDirty: false }, generation); setProfile(value); setFormChanged(false); setPlan(null); setDialog(null); setNotice({ text: "Online profile copied to this phone. Your jobs and private notes were kept." }); })}>{t("Replace phone draft with online profile")}</button></div></Modal>}
+    {dialog?.kind === "versions" && workspace && <Modal notice={notice} checkingIdentity={checkingIdentity} onCheckIdentity={() => identityCheckRef.current()} title={t("Compare profile versions")} busy={Boolean(busy)} onClose={() => setDialog(null)}><p className="phone-note">{t("Compare the essentials, then choose which version to keep editing. Replacing the online profile still requires Save profile online.")}</p><div className="phone-version-grid">{([{ name: "Phone draft", value: profile }, { name: "Online profile", value: workspace.profile }]).map(version => <section key={version.name}><h3>{t(version.name)}</h3><dl><dt>{t("Name")}</dt><dd dir="auto">{displayHistoricalText([version.value.firstName, version.value.lastName].filter(Boolean).join(" ")) || t("Not added")}</dd><dt>{t("Email")}</dt><dd dir="auto">{displayHistoricalText(version.value.email) || t("Not added")}</dd><dt>{t("CV")}</dt><dd dir="auto">{displayHistoricalText(version.value.resume?.name) || t("Not added")}</dd><dt>{t("LinkedIn")}</dt><dd dir="auto">{version.value.linkedin || t("Not added")}</dd><dt>{t("Portfolio")}</dt><dd dir="auto">{version.value.website || t("Not added")}</dd></dl><details><summary>{t("All profile details")}</summary><dl>{[{ label: "Phone", text: version.value.phone }, { label: "City", text: version.value.city }, { label: "Country or region", text: countryName(version.value.country) }, { label: "Headline", text: version.value.headline }, { label: "Skills", text: version.value.skills.join(", ") }, { label: "Target roles", text: version.value.targetRoles.join(", ") }, { label: "Target countries", text: version.value.targetCountries.map(countryName).join(language === "ar" ? "، " : ", ") }, { label: "Work preferences", text: version.value.workModes.map(workModeLabel).join(language === "ar" ? "، " : ", ") }, { label: "Experience level", text: experienceLabel(version.value.experienceLevel) }, { label: "CV size", text: version.value.resume ? t("{0} bytes", [formatNumber(version.value.resume.size, language)]) : "" }, { label: "CV fingerprint", text: version.value.resume?.sha256 ?? "" }].map(field => <div key={field.label}><dt>{t(field.label)}</dt><dd dir="auto">{displayHistoricalText(field.text) || t("Not added")}</dd></div>)}</dl></details></section>)}</div><div className="phone-dialog-stack"><button className="button primary full" disabled={Boolean(busy)} onClick={() => { setProfile(previous => ({ ...previous, revision: workspace.profile.revision })); setFormChanged(true); setDialog(null); setNotice({ text: "Your phone draft is ready to edit. Save profile online only when you want to replace the online version." }); }}>{t("Keep editing phone draft")}</button><button className="button secondary full" disabled={Boolean(busy)} onClick={() => void run("Using online profile", async generation => { const data = local(), value = withPDF(workspace.profile, profile); await persist({ ...data, profile: value, profileDirty: false }, generation); setProfile(value); setProfileConflicts([]); setFormChanged(false); setPlan(null); setDialog(null); setNotice({ text: "Online profile copied to this phone. Your jobs and private notes were kept." }); })}>{t("Replace phone draft with online profile")}</button></div></Modal>}
   </div>;
 }

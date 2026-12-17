@@ -117,6 +117,37 @@ export type JobLinkDraft = z.infer<typeof jobLinkDraftSchema>;
 export function blankJobLinkDraft(): JobLinkDraft { return { url: "", title: "", company: "", location: "" }; }
 export const recordSchema = z.object({ identity: historicalHTTPS.refine(value => { try { return value === jobIdentity(value); } catch { return false; } }, "Application identity must be canonical"), title: boundedText(500), company: boundedText(250), location: boundedText(500).optional(), sourceName: boundedText(150).optional(), checkedAt: timestamp.optional(), stage: z.enum(stages), appliedElsewhere: z.boolean(), appliedDate: date, followUpDate: date, note: boundedText(5000), manualResumeName: manualResumeName.optional(), updatedAt: timestamp }).refine(value => !["applied", "interview", "offer"].includes(value.stage) || value.appliedElsewhere, "An applied stage must preserve its applied mark");
 export type ApplicationRecord = z.infer<typeof recordSchema>;
+
+// Rebase only editable fields. Revisions, applied marks and posting metadata
+// remain under the existing save checks. Lists and CVs are single decisions.
+export const profileFields = {
+  firstName: "First or single name", lastName: "Last name", email: "Email", phone: "Phone",
+  city: "City", country: "Country or region", headline: "Headline", skills: "Skills",
+  targetRoles: "Target roles", targetCountries: "Target countries", workModes: "Work preferences",
+  experienceLevel: "Experience level", website: "Portfolio", linkedin: "LinkedIn", resume: "CV",
+} satisfies Record<Exclude<keyof Profile, "revision">, string>;
+export const recordFields = {
+  stage: "Stage", appliedDate: "Applied date", followUpDate: "Follow-up date",
+  manualResumeName: "CV filename", note: "Private notes",
+} satisfies Partial<Record<keyof ApplicationRecord, string>>;
+export type ProfileField = keyof typeof profileFields;
+export type RecordField = keyof typeof recordFields;
+
+export function mergeFields<T extends object, K extends keyof T>(
+  base: T | null, edits: T, saved: T, fields: Record<K, string>, unresolved: readonly K[] = [],
+) {
+  const draft = { ...saved }, conflicts: K[] = [];
+  for (const key of Object.keys(fields) as K[]) {
+    const value = (row: T) => JSON.stringify(row[key] ?? "");
+    if (value(edits) === value(saved)) continue;
+    if (base && value(edits) === value(base) && !unresolved.includes(key)) continue;
+    draft[key] = edits[key];
+    // Older profile recovery copies have no baseline. Never assume a
+    // difference means the user intended to replace the current value.
+    if (!base || value(base) !== value(saved) || unresolved.includes(key)) conflicts.push(key);
+  }
+  return { draft, conflicts };
+}
 /** Retain observed job context, without treating a record edit as a posting check. */
 export function retainRecordJobContext(record: ApplicationRecord, job: Job): ApplicationRecord {
   if (record.identity !== jobIdentity(job.url)) throw Error("This application record changed. Open it again before saving.");

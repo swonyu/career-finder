@@ -424,6 +424,35 @@ await test("an unfamiliar IndexedDB version surfaces a recovery-safe error witho
   assert.equal(opens, 2);
 });
 
+await test("a browser refusing to clone an encrypted row cannot strand the save callback", async () => {
+  let escaped, aborted = false;
+  const tx = {
+    objectStore: () => store,
+    abort() { aborted = true; queueMicrotask(() => tx.onabort()); },
+  };
+  const store = {
+    get() {
+      const request = {};
+      queueMicrotask(() => {
+        try { request.onsuccess(); }
+        catch (error) { escaped = error; tx.abort(); }
+      });
+      return request;
+    },
+    getKey() { return this.get(); },
+    put() { throw new DOMException("Synthetic key clone refusal", "DataCloneError"); },
+  };
+  const factory = { open() {
+    const request = { result: { objectStoreNames: { contains: () => true }, transaction: () => tx } };
+    queueMicrotask(() => request.onsuccess());
+    return request;
+  } };
+  const port = createIndexedDBPhoneVaultPort(factory);
+  await assert.rejects(port.compareAndSet(alice, null, {}), errorCode("unavailable"));
+  assert.equal(escaped, undefined);
+  assert.equal(aborted, true);
+});
+
 await test("missing browser capabilities fail explicitly while module import remains SSR-safe", async () => {
   assert.equal(typeof globalThis.indexedDB, "undefined");
   const vault = createPhoneVault();

@@ -119,7 +119,7 @@ async function harness({ mainPort = new MemoryPort(), recoveryPort = new MemoryP
     busyRef: { current: false }, readIssueRef: { current: null }, recordRecoveryLifecycle: { current: { retired: new Map(), editorVersion: 0 } },
     snapshotRef: { current: saved }, workspaceRef: { current: { workspaceId: uuid(1), activePlanIds: [] } },
     startupFilterEdits: { current: new Set() }, liveSearchShown: { current: false },
-    locked: false, checkingIdentity: false, storageProblem: "", profile: plain(saved.profile), formChanged: false,
+    locked: false, checkingIdentity: false, storageProblem: "", profile: plain(saved.profile), formChanged: false, profileConflicts: [], retryEditor: { current: null },
     editorDraft: null, dialog: null, dialogDirty: false, closedJobDrafts: { current: new Set() }, quarantine: { current: null }, pdfCheck: { current: null }, discardReturn: { current: null }, profileRecoveryId: { current: null }, recordRecoveryId: { current: null }, clearingRecovery: { current: null },
     safetyState: await safety.load(scope), safetyError: "", notice: null, reloads: 0, navigation: [],
     phoneSafety: safety, savePhoneSnapshot: main.savePhoneSnapshot, loadPhoneSnapshot: main.loadPhoneSnapshot, removePhoneSnapshot: main.removePhoneSnapshot,
@@ -129,11 +129,11 @@ async function harness({ mainPort = new MemoryPort(), recoveryPort = new MemoryP
     navigate: tab => context.navigation.push(tab),
     window: { location: { reload() { context.reloads++; } } },
   };
-  for (const [setter, field] of Object.entries({ setReadIssue: "readIssue", setProfile: "profile", setFormChanged: "formChanged", setEditorDraft: "editorDraft", setDialog: "dialog", setDialogDirty: "dialogDirty", setSafetyState: "safetyState", setSafetyError: "safetyError", setNotice: "notice", setStorageProblem: "storageProblem", setStorageCode: "storageCode", setPlan: "plan", setReviewAccepted: "reviewAccepted", setConfirmDialogDiscard: "confirmDialogDiscard", setSnapshot: "snapshot", setWorkspace: "workspace", setHasQuarantinedEdits: "hasQuarantinedEdits", setRecoveryStatus: "recoveryStatus", setSelected: "selected", setOlderDrafts: "olderDrafts", setSearchPage: "searchPage", setSearchedFilters: "searchedFilters", setSearchNewResult: "searchNewResult", setShowNewOnly: "showNewOnly", setAutoSearch: "autoSearch", setAutoSending: "autoSending", setAutoDispositionsOpen: "autoDispositionsOpen", setAutoOpenReviews: "autoOpenReviews", setEmployerAnswers: "employerAnswers", setCheckingIdentity: "checkingIdentity", setLocked: "locked" })) {
+  for (const [setter, field] of Object.entries({ setReadIssue: "readIssue", setProfile: "profile", setProfileConflicts: "profileConflicts", setFormChanged: "formChanged", setEditorDraft: "editorDraft", setDialog: "dialog", setDialogDirty: "dialogDirty", setSafetyState: "safetyState", setSafetyError: "safetyError", setNotice: "notice", setStorageProblem: "storageProblem", setStorageCode: "storageCode", setPlan: "plan", setReviewAccepted: "reviewAccepted", setConfirmDialogDiscard: "confirmDialogDiscard", setSnapshot: "snapshot", setWorkspace: "workspace", setHasQuarantinedEdits: "hasQuarantinedEdits", setRecoveryStatus: "recoveryStatus", setSelected: "selected", setOlderDrafts: "olderDrafts", setSearchPage: "searchPage", setSearchedFilters: "searchedFilters", setSearchNewResult: "searchNewResult", setShowNewOnly: "showNewOnly", setAutoSearch: "autoSearch", setAutoSending: "autoSending", setAutoDispositionsOpen: "autoDispositionsOpen", setAutoOpenReviews: "autoOpenReviews", setEmployerAnswers: "employerAnswers", setCheckingIdentity: "checkingIdentity", setLocked: "locked" })) {
     context[setter] = value => { context[field] = typeof value === "function" ? value(context[field]) : value; };
   }
   vm.createContext(context);
-  for (const name of ["rememberReadIssue", "same", "message", "local", "assertCurrent", "putSnapshot", "putWorkspace", "storageFailure", "persist", "unfinished", "adoptSafety", "preserveUnfinished", "retireRecordRecovery", "discardRecovery", "restoreRecovery", "saveLocalProfile", "saveRecord", "openAddJob", "editAddedJob", "saveJob", "saveAddedJob", "discardDialogEdits", "rememberDiscardOpener", "requestDialogClose", "editRecord", "exportUnfinished", "lock", "recoverLocked"]) install(context, name);
+  for (const name of ["withPDF", "refreshProfile", "refreshRecord", "resolveProfileConflict", "resolveRecordConflict", "rememberReadIssue", "same", "message", "local", "assertCurrent", "putSnapshot", "putWorkspace", "storageFailure", "persist", "unfinished", "adoptSafety", "preserveUnfinished", "retireRecordRecovery", "discardRecovery", "restoreRecovery", "saveLocalProfile", "saveRecord", "openAddJob", "editAddedJob", "saveJob", "saveAddedJob", "discardDialogEdits", "rememberDiscardOpener", "requestDialogClose", "editRecord", "exportUnfinished", "lock", "recoverLocked"]) install(context, name);
   install(context, "openClear", buttonClick("Clear this phone’s saved data"));
   install(context, "openReset", buttonClick("Reset this phone’s data"));
   install(context, "clear", action("Clearing phone data"));
@@ -248,7 +248,11 @@ for (const kind of ["profile", "record"]) {
     await b.context.preserveUnfinished(scope, b.context.unfinished());
     const aId = (kind === "profile" ? a.context.profileRecoveryId : a.context.recordRecoveryId).current;
     const bId = (kind === "profile" ? b.context.profileRecoveryId : b.context.recordRecoveryId).current;
-    if (kind === "profile") await a.context.saveLocalProfile();
+    if (kind === "profile") {
+      assert.deepEqual(plain(a.context.profileConflicts), ["firstName"]);
+      a.context.resolveProfileConflict("firstName", false, { closest: () => null });
+      await a.context.saveLocalProfile();
+    }
     else await a.context.saveRecord(a.context.editorDraft, false);
     const after = await recoveryRows(a);
     const bCopy = after.recovery.find(row => row.id === bId);
@@ -1273,7 +1277,7 @@ test("a failed clean-close cleanup preserves encrypted recovery and keeps clean 
   const before = plain(h.recoveryPort.rows.get(scope)), mainBefore = plain(h.mainPort.rows.get(scope));
   h.recoveryPort.writeFailure = new DOMException("Synthetic full storage", "QuotaExceededError");
   c.editorDraft = baseline; const closing = c.requestDialogClose(); assert.equal(c.dialog, null); await closing;
-  assert.match(c.safetyError, /^Your saved change was kept, but its recovery copy could not be removed\./);
+  assert.equal(c.safetyError, "A recovery copy may still be saved in this browser. Check recovery again.");
   assert.equal(c.notice, null); assert.deepEqual(h.recoveryPort.rows.get(scope), before);
   await c.preserveUnfinished(scope, captured); assert.deepEqual(h.recoveryPort.rows.get(scope), before);
   const retained = await recoveryRows(h); assert(retained.recovery.some(row => row.id === id)); assert.deepEqual(retained.holds, neighbors.holds);
@@ -1301,15 +1305,19 @@ test("clean-close cleanup cannot publish success or errors into a newer scope, g
 test("an earlier cleanup stays fenced when another editor opens and closes before it finishes", async () => {
   const h = await harness(), { baseline } = await dirtyRecord(h), c = h.context;
   const firstEntered = deferred(), firstGate = deferred(), secondEntered = deferred(), secondGate = deferred(); let writes = 0;
-  h.recoveryPort.beforeWrite = async () => { writes++; if (writes === 1) { firstEntered.resolve(); await firstGate.promise; } else if (writes === 2) { secondEntered.resolve(); await secondGate.promise; } };
+  h.recoveryPort.beforeWrite = async () => { writes++; firstEntered.resolve(); await firstGate.promise; };
   c.editorDraft = baseline; const firstClose = c.requestDialogClose(); await firstEntered.promise;
+  // The second editor has no recovery row. Fence its queued read rather than
+  // waiting for a redundant write to an otherwise unchanged vault.
+  const read = h.recoveryPort.read.bind(h.recoveryPort);
+  h.recoveryPort.read = async owner => { secondEntered.resolve(); await secondGate.promise; return read(owner); };
   c.editRecord(c.snapshotRef.current.jobs[0]); const secondClose = c.requestDialogClose();
   assert.equal(c.recordRecoveryId.current, null); const displayed = c.safetyState; c.safetyError = "Current editor's status";
   try {
     firstGate.resolve(); await firstClose; await secondEntered.promise;
     assert.equal(c.safetyState, displayed); assert.equal(c.safetyError, "Current editor's status", "A null editor ID alone must not authorize an obsolete completion");
   } finally { firstGate.resolve(); secondGate.resolve(); await Promise.all([firstClose, secondClose]); }
-  assert.equal(c.safetyError, ""); assert.equal((await recoveryRows(h)).recovery.length, 0);
+  assert.equal(writes, 1); assert.equal(c.safetyError, ""); assert.equal((await recoveryRows(h)).recovery.length, 0);
 });
 
 test("clean close requires the current owner and exact editor and refuses an unavailable draft", async t => {
@@ -1485,4 +1493,180 @@ test("job-link retirement silences a late autosave error without hiding an activ
     await assert.rejects(c.preserveUnfinished(scope, c.unfinished()), hasCode("storage_full"), "An active Add editor must still report a genuine save failure");
     assert.equal(c.dialog.kind, "add"); assert.equal(c.dialogDirty, true);
   });
+});
+
+test("a stale job editor reloads without losing either tab's job", async () => {
+  const first = await harness(), stale = await harness({ mainPort: first.mainPort, recoveryPort: first.recoveryPort });
+  const second = { ...jobLinkFields, title: "وظيفة أخرى", url: "https://example.com/jobs/second" };
+  beginJobLink(first); beginJobLink(stale, second);
+  await first.context.saveAddedJob();
+  const c = stale.context;
+  await assert.rejects(c.saveAddedJob(), hasCode("changed_elsewhere"));
+  assert.equal(c.storageCode, "changed_elsewhere");
+  install(c, "retryStorage");
+  // The page outside a native modal is inert. Exercise the editor's own control.
+  const modal = findNode(node => ts.isJsxElement(node) && node.openingElement.tagName.getText(tree) === "Modal" && node.openingElement.getText(tree).includes('t("Save a job link")'));
+  const editor = ts.transpileModule(
+    "const checkSavedData = " + declaration("checkSavedData") + "; globalThis.editor = (" + modal.getText(tree) + ");",
+    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None, jsx: ts.JsxEmit.React } },
+  );
+  Object.assign(c, { React, storageRetryButton: { current: null }, retryEditor: { current: null }, Modal: "dialog", t: text => text, busy: "", cannotSave: true, discardConfirmation: null, exportRecordDraft() {} });
+  vm.runInContext(editor.outputText, c);
+  const retry = descendants(c.editor).find(node => node.type === "button" && node.props.children === "Check saved data and keep edits");
+  assert.ok(retry && !retry.props.disabled);
+  let pending;
+  const retryStorage = c.retryStorage;
+  c.retryStorage = () => { pending = retryStorage(); };
+  retry.props.onClick({ currentTarget: { closest: () => null } });
+  await pending;
+  assert.equal(c.storageProblem, "");
+  assert.deepEqual(plain(c.dialog.draft), second);
+  await c.saveAddedJob();
+  const stored = await vault(stale.mainPort).loadPhoneSnapshot(scope);
+  assert.deepEqual(stored.jobs.slice(0, 2).map(job => job.url), [second.url, jobLinkFields.url]);
+});
+
+for (const kind of ["add", "record"]) {
+  test("a failed " + kind + " save permits explicit discard without touching saved data", async () => {
+    const h = await harness(), c = h.context, saved = plain(h.mainPort.rows.get(scope));
+    if (kind === "add") beginJobLink(h);
+    else {
+      c.editRecord(c.snapshotRef.current.jobs[0]);
+      c.editorDraft = { ...c.editorDraft, note: "Unsaved note" };
+      c.dialogDirty = true;
+    }
+    await c.preserveUnfinished(scope, c.unfinished());
+    h.mainPort.writeFailure = new DOMException("Full", "QuotaExceededError");
+    await assert.rejects(kind === "add" ? c.saveAddedJob() : c.saveRecord(c.editorDraft, false), hasCode("storage_full"));
+    c.requestDialogClose();
+    assert.equal(c.confirmDialogDiscard, true);
+    c.identityUnverified.current = true;
+    await assert.rejects(c.discardDialogEdits(), /account/);
+    c.identityUnverified.current = false;
+    await c.discardDialogEdits();
+    assert.equal(c.dialog, null);
+    assert.equal(c.storageCode, "storage_full");
+    assert.deepEqual(h.mainPort.rows.get(scope), saved);
+    assert.equal((await recoveryRows(h)).recovery.length, 0);
+  });
+}
+
+test("discarding a never-saved editor does not write or claim a successful save", async () => {
+  const h = await harness(), c = h.context;
+  beginJobLink(h);
+  h.mainPort.writeFailure = h.recoveryPort.writeFailure = new DOMException("Key refused", "DataCloneError");
+  await assert.rejects(c.saveAddedJob(), hasCode("unavailable"));
+  await c.discardDialogEdits();
+  assert.equal(h.recoveryPort.writeCalls, 0);
+  assert.equal(c.safetyError, "");
+  assert.equal(c.dialog, null);
+  assert.equal(c.storageCode, "unavailable");
+  assert.equal((await h.main.loadPhoneSnapshot(scope)).jobs.some(job => job.url === jobLinkFields.url), false);
+  await assert.rejects(h.safety.checkWritable(scope), hasCode("unavailable"));
+});
+
+test("a failed discard only warns about remaining recovery data", async () => {
+  const h = await harness(), c = h.context, id = beginJobLink(h);
+  await c.preserveUnfinished(scope, c.unfinished());
+  h.recoveryPort.writeFailure = new DOMException("Key refused", "DataCloneError");
+  await c.discardDialogEdits();
+  assert.equal(c.safetyError, "A recovery copy may still be saved in this browser. Check recovery again.");
+  assert.equal((await recoveryRows(h)).recovery[0].id, id);
+});
+
+for (const edit of ["clean", "separate", "same", "equal"]) {
+  test("cross-tab profile " + edit + " preserves the latest saved values on retry", async () => {
+    const a = await harness(), b = await harness(a), c = b.context;
+    install(c, "retryStorage");
+    if (edit === "clean") beginJobLink(b);
+    else {
+      c.profile = { ...c.profile, lastName: "Beta" };
+      if (edit === "same" || edit === "equal") c.profile.firstName = edit === "same" ? "Local" : "Alpha";
+      c.formChanged = true;
+    }
+    a.context.profile = { ...a.context.profile, firstName: "Alpha" };
+    await a.context.saveLocalProfile();
+    await assert.rejects(edit === "clean" ? c.saveAddedJob() : c.saveLocalProfile(), hasCode("changed_elsewhere"));
+    await c.retryStorage();
+    if (edit === "same") {
+      assert.deepEqual(plain(c.profileConflicts), ["firstName"]);
+      await assert.rejects(c.saveLocalProfile(), /conflict/);
+      assert.equal(c.profile.firstName, "Local");
+      c.resolveProfileConflict("firstName", true, { closest: () => null });
+    }
+    assert.equal(c.profile.firstName, "Alpha");
+    if (edit === "clean") { await c.saveAddedJob(); c.profile = { ...c.profile, lastName: "Beta" }; }
+    await c.saveLocalProfile();
+    const stored = await vault(a.mainPort).loadPhoneSnapshot(scope);
+    assert.equal(stored.profile.firstName, "Alpha");
+    assert.equal(stored.profile.lastName, "Beta");
+  });
+}
+
+for (const edit of ["separate", "same", "removed"]) {
+  test("cross-tab record " + edit + " keeps saved fields and protects removals", async () => {
+    const a = await harness(), b = await harness(a), c = b.context;
+    install(c, "retryStorage");
+    const job = c.snapshotRef.current.jobs[0];
+    c.editRecord(job); c.dialogDirty = true;
+    c.editorDraft = { ...c.editorDraft, manualResumeName: "Beta.pdf" };
+    if (edit === "same") c.editorDraft.note = "Local";
+    if (edit === "removed") {
+      await a.main.savePhoneSnapshot(scope, { ...a.context.snapshotRef.current, records: [] });
+    } else {
+      a.context.editRecord(job);
+      await a.context.saveRecord({ ...a.context.editorDraft, note: "Alpha" }, false);
+    }
+    await assert.rejects(c.saveRecord(c.editorDraft, false), hasCode("changed_elsewhere"));
+    await c.retryStorage();
+    if (edit === "removed") {
+      await assert.rejects(c.saveRecord(c.editorDraft, false), /removed/);
+      const recovered = c.unfinished()[0];
+      await c.restoreRecovery(recovered);
+      await assert.rejects(c.saveRecord(c.editorDraft, false), /removed/);
+      assert.deepEqual((await vault(a.mainPort).loadPhoneSnapshot(scope)).records, []);
+      return;
+    }
+    if (edit === "same") {
+      assert.deepEqual(plain(c.dialog.conflicts), ["note"]);
+      await assert.rejects(c.saveRecord(c.editorDraft, false), /conflict/);
+      assert.equal(c.editorDraft.note, "Local");
+      c.resolveRecordConflict("note", true, { closest: () => null });
+    }
+    assert.equal(c.editorDraft.note, "Alpha");
+    await c.saveRecord(c.editorDraft, false);
+    const [record] = (await vault(a.mainPort).loadPhoneSnapshot(scope)).records;
+    assert.equal(record.note, "Alpha");
+    assert.equal(record.manualResumeName, "Beta.pdf");
+  });
+}
+
+test("retry never rolls back a browser profile with a newer confirmed online revision", async () => {
+  const a = await harness(), b = await harness(a), c = b.context;
+  c.workspaceRef.current = validWorkspace();
+  const earlier = a.context.snapshotRef.current;
+  await a.main.savePhoneSnapshot(scope, { ...earlier, profile: { ...earlier.profile, firstName: "Newest", revision: 4 }, profileDirty: false });
+  install(c, "retryStorage");
+  await c.retryStorage();
+  assert.equal(c.profile.firstName, "Newest");
+  assert.equal(c.profile.revision, 4);
+  assert.equal(c.snapshotRef.current.profile.revision, 4);
+});
+
+test("an unsaved edit keeps its online revision until explicit comparison", async () => {
+  const { context: c } = await harness();
+  c.workspaceRef.current = validWorkspace();
+  c.workspaceRef.current.profile = { ...c.workspaceRef.current.profile, revision: 4, firstName: "Newest" };
+  c.profile = { ...c.profile, lastName: "Local" };
+  c.formChanged = true;
+  install(c, "retryStorage");
+  await c.retryStorage();
+  assert.equal(c.profile.firstName, "Newest");
+  assert.equal(c.profile.lastName, "Local");
+  assert.equal(c.profile.revision, 0);
+  assert.equal(c.snapshotRef.current.profile.revision, 4);
+  install(c, "online"); install(c, "saveOnlineProfile");
+  c.phoneAPI = () => assert.fail("Comparison must precede an online change");
+  await assert.rejects(c.saveOnlineProfile(), /Compare/);
+  assert.equal(c.dialog.kind, "versions");
 });

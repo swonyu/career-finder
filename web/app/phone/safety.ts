@@ -20,13 +20,15 @@ export function createPhoneSafety(vault: PhoneVault) {
     void tail.then(() => { if (queues.get(scope) === tail) queues.delete(scope); });
     return task;
   }
-  function update(scope: string, change: (current: PhoneSafety) => PhoneSafety): Promise<PhoneSafety> {
+  function update(scope: string, change: (current: PhoneSafety) => PhoneSafety | null): Promise<PhoneSafety> {
     const epoch = epochs.get(scope) ?? 0;
     return queue(scope, async () => {
       for (let retry = 0; retry < 3; retry++) {
         if ((epochs.get(scope) ?? 0) !== epoch) throw new PhoneVaultError("reset_pending", "This recovery save was cancelled because its browser data was cleared.");
         const current = await readState(scope);
-        const safety = phoneSafetySchema.parse(change(current));
+        const next = change(current);
+        if (next === null) return current;
+        const safety = phoneSafetySchema.parse(next);
         try {
           await vault.savePhoneSnapshot(scope, { ...blankSnapshot(scope), safety });
           return safety;
@@ -52,7 +54,12 @@ export function createPhoneSafety(vault: PhoneVault) {
       return update(scope, state => ({ ...state, recovery: [...state.recovery.filter(value => value.id !== captured.id), captured] }));
     },
     discard(scope: string, id: string, expectedSavedAt?: string): Promise<PhoneSafety> {
-      return update(scope, state => { const current = state.recovery.find(value => value.id === id); if (expectedSavedAt && current && current.savedAt !== expectedSavedAt) throw new PhoneVaultError("changed_elsewhere", "This recovery copy changed in another tab. Open the latest version before discarding it."); return { ...state, recovery: state.recovery.filter(value => value.id !== id) }; });
+      return update(scope, state => {
+        const current = state.recovery.find(value => value.id === id);
+        if (!current) return null;
+        if (expectedSavedAt && current.savedAt !== expectedSavedAt) throw new PhoneVaultError("changed_elsewhere", "This recovery copy changed in another tab. Open the latest version before discarding it.");
+        return { ...state, recovery: state.recovery.filter(value => value.id !== id) };
+      });
     },
     async clearRecovery(scope: string) {
       // Stop holds must survive clearing personal browser drafts. Only a

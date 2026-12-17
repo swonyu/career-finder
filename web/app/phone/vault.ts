@@ -62,6 +62,7 @@ function unsupported(): never { return fail("unsupported", "This saved draft use
 function storageError(error: unknown): PhoneVaultError {
   if (error instanceof PhoneVaultError) return error;
   const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
+  if (name === "DataCloneError") return new PhoneVaultError("unavailable", "This browser cannot store encrypted drafts. Keep this page open and export your unfinished edits.");
   if (name === "QuotaExceededError") return new PhoneVaultError("storage_full", "This browser has no room to save your draft. Free some device storage, then try again. Your edits are still on this screen.");
   if (name === "VersionError") return new PhoneVaultError("unsupported", "This browser's saved drafts use a newer format. Update Career Finder before opening them. The saved data was kept unchanged.");
   return new PhoneVaultError("unavailable", "This browser could not save or open private drafts. Allow browser storage and try again. Keep this page open so you do not lose unsaved edits.");
@@ -226,7 +227,7 @@ export function createIndexedDBPhoneVaultPort(factory?: IDBFactory, databaseName
     return pending;
   }
 
-  async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore, result: (value: T) => void) => void): Promise<T> {
+  async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore, result: (value: T) => void, abort: (error: unknown) => void) => void): Promise<T> {
     const db = await database();
     return new Promise<T>((resolve, reject) => {
       let tx: IDBTransaction;
@@ -241,13 +242,14 @@ export function createIndexedDBPhoneVaultPort(factory?: IDBFactory, databaseName
         clearTimeout(timer);
         if (error || !hasResult) reject(storageError(error)); else resolve(value);
       };
-      const timer = setTimeout(() => { try { tx.abort(); } catch { /* Already closed. */ } finish(storageError(null)); }, DATABASE_TIMEOUT_MS);
+      const abort = (error: unknown) => { try { tx.abort(); } catch { /* Already closed. */ } finish(error); };
+      const timer = setTimeout(() => abort(storageError(null)), DATABASE_TIMEOUT_MS);
       tx.oncomplete = () => finish();
       tx.onabort = () => finish(tx.error ?? storageError(null));
       // Request errors cause the transaction to abort. Wait for that result.
       tx.onerror = () => undefined;
-      try { run(tx.objectStore(STORE_NAME), result => { value = result; hasResult = true; }); }
-      catch (error) { try { tx.abort(); } catch { /* Already closed. */ } finish(error); }
+      try { run(tx.objectStore(STORE_NAME), result => { value = result; hasResult = true; }, abort); }
+      catch (error) { abort(error); }
     });
   }
 
@@ -261,13 +263,16 @@ export function createIndexedDBPhoneVaultPort(factory?: IDBFactory, databaseName
 
   return {
     read: scope => transaction("readonly", (store, result) => readIn(store, scope, result)),
-    compareAndSet: (scope, expectedId, value) => transaction("readwrite", (store, result) => {
+    compareAndSet: (scope, expectedId, value) => transaction("readwrite", (store, result, abort) => {
       readIn(store, scope, current => {
         const matches = expectedId === null ? !current.exists : current.exists && envelopeId(current.value) === expectedId;
         if (!matches) { result(false); return; }
-        // There is no await between the read and write in this transaction.
-        const request = store.put(value, scope);
-        request.onsuccess = () => result(true);
+        // This callback runs after transaction setup. Some browsers reject
+        // CryptoKey cloning synchronously, before a write request exists.
+        try {
+          const request = store.put(value, scope);
+          request.onsuccess = () => result(true);
+        } catch (error) { abort(error); }
       });
     }),
     remove: (scope, marker) => transaction("readwrite", (store, result) => { const request = store.put(marker, scope); request.onsuccess = () => result(undefined); }),
