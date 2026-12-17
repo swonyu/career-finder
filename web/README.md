@@ -2,7 +2,9 @@
 
 Career Finder is a bilingual React app and TypeScript service for keeping track of jobs, profiles and applications. Open the phone view to try the Arabic and English layouts. The service implements pairing, workspace recovery, document handling and checks on application receipts.
 
-In a configured workspace you can add links manually. In-app employer board browsing stays disabled while source permissions are under review. The code for the service and the phone clients uses example settings. A local build has no access to the hosted service or a real account.
+You can save job links in the browser as a guest. In-app employer board browsing stays disabled while source permissions are under review. The service and phone clients use example settings. A local build has no access to the hosted service or a real account.
+
+[Trace a save](../docs/development.md) from the form to IndexedDB and check duplicate links, conflicts and recovery with two fictional jobs.
 
 ## Try a synthetic workspace
 

@@ -1,6 +1,8 @@
 # Career Finder
 
-Career Finder reads a CV into an editable profile, helps find jobs in Saudi Arabia and keeps saved openings and application records together. The phone apps support English and Arabic. You can start with an empty profile and enter details by hand.
+The Career Finder phone apps read a CV into an editable profile, help find jobs in Saudi Arabia and keep saved openings and application records together. Both support English and Arabic. You can start with an empty profile and enter details by hand.
+
+[Follow a saved job through the code](docs/development.md) to reproduce a two-tab conflict, recover the second draft and check which requests reach a service.
 
 <p>
   <img src="docs/saved-ar.png" width="300" alt="الوظائف المحفوظة بالعربية مع وظيفة تجريبية في الرياض">
