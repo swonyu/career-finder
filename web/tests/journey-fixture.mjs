@@ -3,6 +3,8 @@ import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
+import {SERVICE_ORIGIN} from '../server/applications.mjs';
+import {createDiscoveryHandler} from '../server/discovery.mjs';
 import {createJourneyHarness} from './fixtures/journey-browser/harness.mjs';
 import {accounts, BOARD, SOURCE_ID, postingId, postingURL} from './fixtures/journey-browser/data.mjs';
 
@@ -38,6 +40,16 @@ try {
   assert.equal((await harness.db.prepare('SELECT COUNT(*) AS n FROM workspaces').first()).n, 0);
   check('Blank fictional actors and guest isolation; only the declared capability envelope is simulated');
 
+  // The same synthetic board must still be unavailable through the public handler.
+  let publicFetches = 0;
+  const publicDiscovery = createDiscoveryHandler({fetchImpl: () => {publicFetches++; throw Error('Unexpected public discovery request');}});
+  const request = new Request(SERVICE_ORIGIN + '/api/discovery/search?' + new URLSearchParams({source: SOURCE_ID}));
+  const restricted = await publicDiscovery(request, {DB: harness.db});
+  assert.equal(restricted.status, 503);
+  assert.equal((await restricted.json()).error.code, 'source_rights_limited');
+  assert.equal(publicFetches, 0);
+  check('Public discovery denies even the fictional board before any provider request');
+
   const sources = await call('/api/discovery/sources'); assert.deepEqual(sources.defaultSources, [SOURCE_ID]);
   await call('/api/discovery/search?source=greenhouse:canonical', {expected: 400});
   await call('/api/auth/connect', {method: 'POST', expected: 404, body: {provider: 'google'}});
@@ -46,6 +58,7 @@ try {
   check('Actual discovery filters six fictional roles, removes duplicate upstream row, and denies real-source/auth routes');
 
   const priorProviderGets = (await fixtureState()).providerGets;
+  assert.equal(priorProviderGets, 1, 'The filtered search must reuse the cached fictional board');
   for (const source of ['lever:global:unrelated-employer', `lever:eu:${BOARD}`, `greenhouse:${BOARD}`, `https://example.com/${BOARD}`]) {
     const denied = await call('/api/discovery/search?' + new URLSearchParams({source}), {expected: 400});
     assert.equal(denied.error.code, 'fixture_source_denied');
@@ -60,6 +73,7 @@ try {
 
   await control({board: 'unavailable'}); const stale = await search({});
   assert.equal(stale.status, 'partial'); assert.equal(stale.sources[0].status, 'stale'); assert.equal(stale.jobs.length, 6);
+  assert.ok(stale.jobs.every(job => job.stale));
   await control({board: 'empty'}); const empty = await search({}); assert.equal(empty.status, 'complete'); assert.deepEqual(empty.jobs, []);
   await control({board: 'open'});
   check('Real cache semantics distinguish unreachable stale results from a verified empty board');

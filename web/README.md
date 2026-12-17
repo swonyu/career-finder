@@ -4,28 +4,41 @@ Career Finder is a bilingual React app and TypeScript service for keeping track 
 
 In a configured workspace you can add links manually. In-app employer board browsing stays disabled while source permissions are under review. The code for the service and the phone clients uses example settings. A local build has no access to the hosted service or a real account.
 
-## Local preview
-
-Use Node.js 22.13 or later and npm. From this directory, run
-
-```sh
-npm ci
-npm run dev
-```
-
-Visit [the phone view](http://127.0.0.1:5173/phone). The preview runs on loopback with a simulated sign-in. It shows the interface. The account API still requires an exact trusted HTTPS origin, so a local preview alone cannot pair a phone, save a profile to the service or submit a job application. Use fictional profiles and the [sample PDF](tests/fixtures/readable-resume.pdf). Keep your development database and any local credentials out of Git.
-
 ## Try a synthetic workspace
 
-The [browser fixture](tests/fixtures/journey-browser) runs the phone and account views with generated records, a local database and a simulated provider. It uses separate browser storage. From this directory, run
+The [browser demo](tests/fixtures/journey-browser) uses generated records, separate browser storage, a local database and a simulated provider. The phone view keeps employer-board search disabled. Start in the repository root with Node.js 22.13 or later and npm.
 
 ```sh
+cd web
+npm ci
 WORK=$(mktemp -d)
 node tests/build-journey-browser.mjs --source-root "$PWD" --output-dir "$WORK/preview"
 node tests/serve-journey-browser.mjs --output-dir "$WORK/preview" --state-dir "$WORK/state"
 ```
 
-Open the loopback address printed by the server in a fresh browser profile. The fixture includes synthetic PDFs. Stop that server with Ctrl+C when you are done.
+1. Open the server's printed `origin` in a fresh browser profile. Choose **Add job link**.
+2. Enter `https://example.com/jobs/ios`, `iOS Engineer`, `Example Studio` and `Riyadh`. Choose **Save on this phone**.
+3. Reload the page, open **Saved** and switch to **العربية**. The same job should appear under **الوظائف المحفوظة**.
+
+The fixture includes synthetic PDFs. Stop the server with Ctrl+C when you are done. For a fresh run from `web`, start again at `WORK=$(mktemp -d)`. This avoids reusing a state directory that may still have a lock.
+
+## What if two tabs save the same draft?
+
+From `web` after `npm ci`, run this check without starting a server.
+
+```sh
+node tests/phone-vault.mjs
+```
+
+The [test](tests/phone-vault.mjs#L237-L260) uses two clients with shared in-memory storage and real WebCrypto. After the first save, the stale client gets `changed_elsewhere` until it reloads the draft. The [vault](app/phone/vault.ts#L393-L428) checks the revision before encryption and again at commit.
+
+To try this with IndexedDB, open the same demo address in two tabs of one browser profile. In both tabs choose **Add job link** and fill in the title and employer. Use a different, previously unsaved job URL in each tab. Finish both forms before saving either one. Save in the first tab, then the second. The second tab should show **This draft changed in another tab** and keep your edits on screen.
+
+## Local preview
+
+For interface work, run `npm run dev` from `web` after `npm ci`.
+
+Visit [the phone view](http://127.0.0.1:5173/phone). The preview runs on loopback with a simulated sign-in. It shows the interface. The account API still requires an exact trusted HTTPS origin, so a local preview alone cannot pair a phone, save a profile to the service or submit a job application. Use fictional profiles and the [sample PDF](tests/fixtures/readable-resume.pdf). Keep your development database and any local credentials out of Git.
 
 ## What is configured
 

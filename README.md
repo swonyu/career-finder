@@ -7,7 +7,7 @@ Career Finder reads a CV into an editable profile, helps find jobs in Saudi Arab
   <img src="docs/saved-en.png" width="300" alt="The same fictional iOS opening in the English saved jobs view">
 </p>
 
-These screenshots come from the [web demo](web#try-a-synthetic-workspace). Choose **Add job link** to save a fictional listing locally. Switch languages or reload the page to see how the same record appears in either layout. No employer connection is needed.
+Try the [web demo](web/README.md#try-a-synthetic-workspace) to save a fictional job and see it in both layouts. No account or employer connection is needed. The [stale tab test](web/README.md#what-if-two-tabs-save-the-same-draft) shows what happens when two tabs try to overwrite the same draft.
 
 ## Try it locally
 
@@ -19,7 +19,7 @@ The native apps start without a live service. CV reading and local editing work 
 
 Open [CareerFinder.xcodeproj](ios/CareerFinder.xcodeproj) in Xcode, choose the `CareerFinder` scheme and select an iPhone simulator. Use **Product → Test** to build and run the tests. The app targets iOS 16 and later. The test target requires iOS 17 or later. Build with an SDK that includes the iOS 27 App Intents APIs. [project.yml](ios/project.yml) is the XcodeGen specification if you need to regenerate the project.
 
-The reader uses PDFKit and Vision. The first 12 PDF pages are considered. On supported devices the app can use on-device language models for suggestions. Voice input needs microphone and speech recognition permission. You can type instead when on-device recognition is unavailable.
+The [CV reader](ios/Sources/CVProfileReader.swift#L639-L696) checks up to 12 PDF pages. It reads text with PDFKit and uses Vision for scans. On supported devices the app can use on-device language models for suggestions. Voice input needs microphone and speech recognition permission. You can type instead when on-device recognition is unavailable.
 
 The project resolves the pinned Google Mobile Ads and User Messaging Platform packages through Swift Package Manager. The SDKs retain their own terms. Banner requests are off by default. The optional `CAREER_ENABLE_DEMO_ADS` setting accepts `YES` in Debug and recognizes only Google's demo IDs. Release builds keep this integration off.
 
@@ -39,7 +39,7 @@ Android uses Tesseract4Android and ships with English and Arabic OCR data. The [
 
 ## Connecting a service
 
-The [web app and API](web) have their own local setup. The [earlier SQLite companion and pairing tool](companion) is independent of the web app and optional for both native builds.
+The [web app and API](web) have their own local setup. The web service uses [unique indexes](web/drizzle/0000_busy_plazm.sql#L29-L30) to guard against duplicate applications, including when [a network failure leaves delivery uncertain](web/tests/hosted-applications.mjs#L112). The [earlier SQLite companion and pairing tool](companion) is independent of the web app and optional for both native builds.
 
 For a service you administer, replace the reserved `https://career-finder.example` origin consistently in the web configuration, `MobileApplicationPolicy.hostedServiceOrigin` in [Swift](ios/Sources/MobileApplicationClient.swift) and `ServicePages.DEFAULT_ORIGIN` in [Kotlin](android/app/src/main/java/org/example/careerfinder/CareerApi.kt). Use an HTTPS origin without a path, query, credentials or fragment. Selecting a custom pairing address on a phone does not redirect its public search or provider sign-in.
 

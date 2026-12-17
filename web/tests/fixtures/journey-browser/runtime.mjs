@@ -1,6 +1,6 @@
 // Test-only worker: actual handlers, isolated D1/R2, and no real provider fetch.
 import {createHostedApplicationHandler, SERVICE_ORIGIN} from '../../../server/applications.mjs';
-import {createDiscoveryHandler, parseDiscoverySource} from '../../../server/discovery.mjs';
+import {createLegacyDiscoveryHandlerForTests, parseDiscoverySource} from '../../../server/discovery.mjs';
 import {createOAuthHandler} from '../../../server/oauth.mjs';
 import {makeAdapter} from '../../../server/provider.mjs';
 import {sha256} from '../../../server/validation.mjs';
@@ -33,7 +33,9 @@ async function syntheticProvider(address, options = {}) {
     // A duplicate upstream row must be removed by the actual discovery normalizer.
     const duplicateRows = rows.length ? [...rows, {...rows[0]}] : rows;
     const skip = Number(url.searchParams.get('skip') ?? 0), limit = Number(url.searchParams.get('limit') ?? 100);
-    return json(duplicateRows.slice(skip, skip + limit));
+    // Only this fictional upstream list is cacheable for outage tests.
+    // Responses from the local API to the browser still carry no-store.
+    return Response.json(duplicateRows.slice(skip, skip + limit));
   }
   const form = options.body, resume = form.get('resume');
   if (!(resume instanceof Blob)) throw Error('Synthetic provider requires the actual multipart PDF');
@@ -47,7 +49,9 @@ async function syntheticProvider(address, options = {}) {
   return json({ok: true, applicationId: `synthetic-journey-${id}`});
 }
 const applications = createHostedApplicationHandler({clock: () => time, adapterFactory: env => ({...makeAdapter(env, {fetchImpl: syntheticProvider}), mode: 'test'})});
-const discovery = createDiscoveryHandler({clock: () => sequence === 'journey' ? time : searchSequenceEpoch, fetchImpl: syntheticProvider});
+// Keep the legacy adapter inside this isolated worker. Only the fictional board
+// passes the source check below, and its responses always come from memory.
+const discovery = createLegacyDiscoveryHandlerForTests({clock: () => sequence === 'journey' ? time : searchSequenceEpoch, fetchImpl: syntheticProvider});
 const oauth = createOAuthHandler({clock: () => time, fetchImpl: () => {throw Error('OAuth requests are forbidden in the synthetic journey');}});
 const phoneRoutes = new Set(['workspace', 'profile', 'jobs', 'prepare', 'submit', 'advance', 'stop', 'receipts']);
 

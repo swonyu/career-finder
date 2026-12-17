@@ -2,17 +2,20 @@
 
 This separate fixture leaves the original `build-phone-viewport.mjs` baseline available. It runs the real PhoneApp and Account page, translations/CSS, encrypted vault, PDF worker/parser and HTTP response validation. A local workerd runs the actual discovery and hosted application handlers against isolated D1/R2 data. All applicants, jobs, files, provider responses and account identities are fictional. No employer or OAuth endpoint is contacted.
 
+The phone UI keeps employer-board search disabled. The [journey test](../../journey-fixture.mjs) checks that the public handler returns `503 source_rights_limited` even for the fictional board. Only the [isolated worker](runtime.mjs) uses the legacy test adapter for that board. Its simulated upstream list is cacheable for outage tests. The browser receives `Cache-Control: no-store`.
+
 ## Run
 
-From `web`, with compatible existing dependencies:
+From `web`, after `npm ci`, run the checks and start the [local demo](../../../README.md#try-a-synthetic-workspace) in the same shell.
 
 ```sh
-node tests/journey-fixture.mjs --evidence-dir /absolute/fresh/check-output
+WORK=$(mktemp -d)
+node tests/journey-fixture.mjs --evidence-dir "$WORK/check-output"
 node tests/journey-fixture-body.mjs
-node tests/journey-account-fixture.mjs --evidence-dir /absolute/fresh/account-check-output
-node tests/journey-search-sequence.mjs --evidence-dir /absolute/fresh/search-sequence-check-output
-node tests/build-journey-browser.mjs --source-root /absolute/web --output-dir /absolute/fresh/journey-output
-node tests/serve-journey-browser.mjs --output-dir /absolute/journey-output --state-dir /absolute/isolated/journey-state
+node tests/journey-account-fixture.mjs --evidence-dir "$WORK/account-check-output"
+node tests/journey-search-sequence.mjs --evidence-dir "$WORK/search-sequence-check-output"
+node tests/build-journey-browser.mjs --source-root "$PWD" --output-dir "$WORK/journey-output"
+node tests/serve-journey-browser.mjs --output-dir "$WORK/journey-output" --state-dir "$WORK/journey-state"
 ```
 
 Output and state must be outside the web source tree. The server chooses a fresh loopback-only port and prints its exact origin, PID, source-manifest hash and command. It writes `server-receipt.json`. Do not replace an existing owner's server or storage. Stop only this owned process gracefully before restarting with its same state directory. To retain the browser vault's origin during that owned restart, pass `--port` with the former port after it is released; an occupied port fails without takeover. A new port is a different browser storage origin. A surviving `runtime-owner.json` requires owner inspection; the harness never removes another process's lock or resets data automatically. Miniflare optional Cloudflare metadata fetch and telemetry are disabled. Unknown worker outbound requests are denied; the browser wrapper blocks unrelated fetches/navigation and declares a same-origin CSP, not a browser-wide network firewall.
@@ -35,7 +38,8 @@ This view admits only `GET /api/account` and `GET /api/auth/status` through the 
 - Posting IDs are `10000000-0000-4000-8000-000000000001` through `...000006`. All apparent Lever addresses are intercepted locally. External link/window navigation is blocked.
 - A manual-link case can use `https://example.com/synthetic/harbor/service-designer-amman`; `.test` hosts are intentionally rejected by production public-link validation.
 - Download and select `fixture-pdfs/Synthetic-Journey-CV.pdf` with the real file picker. Malformed and protected fixtures are also supplied. PDF bytes go through the actual browser worker and server validation; there is no fake PDF success.
-- Search, open Details, save a job, visit Saved, edit the profile and select the synthetic PDF. Use the real local-save control. Creating an account workspace intentionally changes storage scope and reloads; use the app's explicit recovery/import path for a former draft. Save the fictional profile online, select jobs, answer required employer questions and prepare a review. Nothing is dispatched until explicit approval and continuation.
+- Choose **Add job link**, enter a fictional listing and select **Save on this phone**. Open **Saved** to check the listing. Creating an account workspace changes storage scope and reloads the page. Use the app's explicit recovery/import path for a former draft.
+- The automated journey checks profile storage, preparation, approval and test receipts through the local handlers. Preparation and approval alone send nothing. A separate continuation step invokes the simulated provider.
 - Job 1 and job 6 return test receipts. Job 2 can be closed by its control. Job 3 yields uncertain transport. Job 4 rejects its first dispatch with a real ten-second cooldown and can return a test receipt only after the actual fresh-approval rules permit it. Job 5 returns an explicit rejection.
 
 ## Controls and fidelity
@@ -44,7 +48,7 @@ The wrapper controls board state, network loss and account recheck. The browser 
 
 ### Search-history sequence
 
-The default `journey` sequence keeps the original six application fixtures. Selecting `ab`, `bc`, or `cb` returns separate search-only roles from the same exact synthetic board: A is Service Designer in Amman (`...000101`), B is Service Designer in Toronto (`...000102`), and C is Senior Service Designer in Remote (`...000103`). Use `Designer` with a blank location and remote-only off to observe both rows. The actual discovery normalizer sorts and deduplicates them, so `cb` changes provider order without changing identities. No fixture computes or inserts a newness flag.
+The [search sequence test](../../journey-search-sequence.mjs) exercises the isolated worker directly. The default `journey` sequence keeps the original six application fixtures. The `ab`, `bc` and `cb` sequences use separate search-only roles. A is Service Designer in Amman (`...000101`), B is Service Designer in Toronto (`...000102`), and C is Senior Service Designer in Remote (`...000103`). The test searches for `Designer` without a location or remote filter. The discovery normalizer sorts and deduplicates the results, so `cb` changes provider order without changing identities. No fixture computes or inserts a newness flag.
 
 For these three sequences only, the injected discovery clock is fixed at `2026-11-21T18:00:00.000Z`; application, review and account clocks stay unchanged. Each board/sequence control expires only this synthetic board's cache, retaining prior rows for actual stale/error behavior. `board: unavailable` then `board: open` exercises outage/recovery. Search-only posting GETs are synthetic; their application requirements are deliberately not configured and POSTs are denied.
 
