@@ -785,7 +785,7 @@ extension SaudiJobLocation {
     private static let addressPadding = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ".!"))
 
     private static let coordinatedPlaceSeparator = #"(?:[،,]?\s+(?:and|or|nor|او)\s+|[،,]?\s+و\s*)"#
-    private static let coordinatedExclusions: NSRegularExpression = {
+    private static let coordinatedExclusions: NSRegularExpression? = {
         // Only positively identified place names can extend the exclusion. An
         // independent clause such as "or available in Jeddah" stays separate.
         let foreignPlaces = foreignAddressFields.union(["us", "ae", "gb"])
@@ -796,11 +796,12 @@ extension SaudiJobLocation {
             + #")(?![\p{L}\p{N}])"#
         // The Arabic conjunction can attach directly to the next place.
         let places = #"(?<![\p{L}\p{N}])"# + place + "(?:" + coordinatedPlaceSeparator + place + ")+"
-        return try! NSRegularExpression(pattern: exclusion + places + "|" + places + exclusionSuffix)
+        return compileCareerPattern(exclusion + places + "|" + places + exclusionSuffix)
     }()
 
-    private static func preserveExclusionScope(_ location: String) -> String {
+    private static func preserveExclusionScope(_ location: String) -> String? {
         guard location.range(of: coordinatedPlaceSeparator, options: .regularExpression) != nil else { return location }
+        guard let coordinatedExclusions else { return nil }
         let scoped = NSMutableString(string: location)
         let matches = coordinatedExclusions.matches(in: location, range: NSRange(location.startIndex..<location.endIndex, in: location))
         for match in matches.reversed() {
@@ -850,7 +851,8 @@ extension SaudiJobLocation {
         let country = country?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !country.isEmpty && !isSaudiCountry(country) { return [] }
         // A comma is part of an address, while an explicit alternative can independently qualify.
-        let alternatives = preserveExclusionScope(normalized(location)).replacingOccurrences(of: #"\s+(?:or|او)\s+|[;/|؛]"#,
+        guard let scoped = preserveExclusionScope(normalized(location)) else { return [] }
+        let alternatives = scoped.replacingOccurrences(of: #"\s+(?:or|او)\s+|[;/|؛]"#,
             with: "\n", options: .regularExpression).components(separatedBy: "\n")
         // Contradictory positive alternatives cannot establish eligibility after
         // the posting explicitly rules out Saudi Arabia as a country.
@@ -1124,7 +1126,9 @@ enum SaudiCVEmployerBoards {
 
     private static func sap(id: String, origin: String, employer: String, keyword: String, dateFormat: String,
                             session: URLSession, now: Date) async -> Snapshot {
-        let rowPattern = try! NSRegularExpression(pattern: #"(?is)<tr\b[^>]*>.*?</tr>"#)
+        guard let rowPattern = compileCareerPattern(#"(?is)<tr\b[^>]*>.*?</tr>"#) else {
+            return Snapshot(incomplete: true, unavailable: true)
+        }
         let titlePattern = #"(?is)<a\b(?=[^>]*\bclass="[^"]*\bjobTitle-link\b[^"]*")(?=[^>]*\bhref="(/job/[^"]+)")[^>]*>\s*([^<]+?)\s*</a>"#
         let locationPattern = #"(?is)<span\b[^>]*\bclass="jobLocation"[^>]*>\s*([^<]+?)\s*</span>"#
         let datePattern = #"(?is)<span\b[^>]*\bclass="jobDate"[^>]*>\s*([^<]+?)\s*</span>"#
@@ -1200,7 +1204,9 @@ enum SaudiCVEmployerBoards {
     private static func sapTiles(id: String, origin: String, employer: String,
                                  session: URLSession, now: Date) async -> Snapshot {
         let titlePattern = #"(?is)<a\b(?=[^>]*\bclass="[^"]*\bjobTitle-link\b[^"]*")(?=[^>]*\bhref="(/job/[^"]+)")[^>]*>\s*([^<]+?)\s*</a>"#
-        let anchors = try! NSRegularExpression(pattern: titlePattern)
+        guard let anchors = compileCareerPattern(titlePattern) else {
+            return Snapshot(incomplete: true, unavailable: true)
+        }
         var paths: [String: (path: String, title: String)] = [:]
         var complete = false
         var unavailable = false
@@ -1286,23 +1292,23 @@ enum SaudiCVEmployerBoards {
         return (1..<match.numberOfRanges).map { text.substring(with: match.range(at: $0)) }
     }
 
-    private static let numericHTML = try! NSRegularExpression(pattern: #"&#(x[0-9a-fA-F]{1,6}|[0-9]{1,7});"#)
-
     private static func decodeHTML(_ value: String) -> String {
         let named = [("&nbsp;", " "), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")].reduce(value) {
             $0.replacingOccurrences(of: $1.0, with: $1.1)
         }
-        let original = named as NSString, result = NSMutableString(string: named)
-        for match in numericHTML.matches(in: named, range: NSRange(location: 0, length: original.length)).reversed() {
-            let entity = original.substring(with: match.range(at: 1))
-            let hex = entity.lowercased().hasPrefix("x")
-            let digits = hex ? String(entity.dropFirst()) : entity
-            guard let code = UInt32(digits, radix: hex ? 16 : 10), let scalar = UnicodeScalar(code) else { continue }
+        let numericHTML = #/&#(x[0-9a-fA-F]{1,6}|[0-9]{1,7});/#.matchingSemantics(.unicodeScalar)
+        let decoded = named.replacing(numericHTML) { match -> String in
+            let entity = match.1
+            let hex = entity.hasPrefix("x")
+            let digits = hex ? entity.dropFirst() : entity
+            guard let code = UInt32(digits, radix: hex ? 16 : 10), let scalar = UnicodeScalar(code) else {
+                return String(match.0)
+            }
             let unsafe = code == 160 || CharacterSet.controlCharacters.contains(scalar)
                 || (0x202A...0x202E).contains(code) || (0x2066...0x2069).contains(code)
-            result.replaceCharacters(in: match.range, with: unsafe ? " " : String(scalar))
+            return unsafe ? " " : String(scalar)
         }
-        return (result as String).trimmingCharacters(in: .whitespacesAndNewlines)
+        return decoded.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func workable(account: String, employer: String, session: URLSession, now: Date) async -> Snapshot {

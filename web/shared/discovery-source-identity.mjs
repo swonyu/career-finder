@@ -11,7 +11,7 @@ export function sourceRecord(provider,region,board,name=board){
 
 /** Parse only an identity; a supplied rejection callback must throw. */
 export function parseDiscoverySourceIdentity(value,reject=throwError){
-  if(typeof value!=='string'||value.length>2048||/[\s\\\x00-\x1f\x7f]/u.test(value))reject('Choose a supported HTTPS employer-board URL or source ID.');
+  if(typeof value!=='string'||value.length>2048||/[^\x20-\x7e\x80-\u{10ffff}]|[\s\\]/u.test(value))reject('Choose a supported HTTPS employer-board URL or source ID.');
   let provider,region='global',board;
   if(/^https:\/\//i.test(value)){
     // Reject raw traversal and encoded path material before URL normalization can erase it.

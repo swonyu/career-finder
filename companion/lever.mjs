@@ -13,7 +13,7 @@ function postingText(value) {
 }
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../web');
-export function loadConfiguration(configPath, env = process.env) {
+export function loadConfiguration(configPath) {
   if (!configPath) return {version:1,connectors:[]};
   const resolved = path.resolve(configPath);
   if (resolved === webRoot || resolved.startsWith(webRoot + path.sep)) fail('unsafe_configuration','Application connector configuration must be outside the public web folder.',500);
@@ -99,7 +99,7 @@ export function makeAdapter({testOnly,env=process.env}={}) {
     const responseSHA256=sha256(body);
     let data;try{data=JSON.parse(body)}catch{data=null}
     // A malformed receipt ID cannot confirm an application; keep the existing uncertain outcome and response hash.
-    if(response.status===200&&data?.ok===true&&typeof data.applicationId==='string'&&data.applicationId.trim()&&data.applicationId.length<=200&&!/[\x00-\x1f\x7f\uD800-\uDFFF]/u.test(data.applicationId))return {state:'confirmed',applicationId:data.applicationId.trim(),responseSHA256};
+    if(response.status===200&&data?.ok===true&&typeof data.applicationId==='string'&&data.applicationId.trim()&&data.applicationId.length<=200&&!/[^\x20-\x7e\x80-\u{10ffff}]|[\uD800-\uDFFF]/u.test(data.applicationId))return {state:'confirmed',applicationId:data.applicationId.trim(),responseSHA256};
     if(response.status===429) {
       const delay=retryAfterDelay(response.headers.get('retry-after'));
       return {state:'rate_limited',retryDelay:delay,responseSHA256,error:{code:delay===null?'provider_cooldown_unknown':'provider_rate_limited',message:delay===null?'The provider rejected this request for rate limiting, but its waiting period could not be read safely. Reconcile with the employer before any new attempt.':'The provider rejected this request for rate limiting. Review and approve again after the complete cooldown.'}};

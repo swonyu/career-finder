@@ -96,7 +96,8 @@ final class SearchAlertWriteRecoveryTests: XCTestCase {
                 await alerts.openWatchedSearch(in: fixture.discovery, watchID: original.id)
                 await alerts.startWatching(fixture.discovery)
                 guard case .incomplete = await alerts.checkNow(watchID: original.id) else {
-                    return XCTFail("A paused watch must not report a completed manual check")
+                    XCTFail("A paused watch must not report a completed manual check")
+                    return
                 }
                 XCTAssertEqual(try Data(contentsOf: file), watchBytes)
                 XCTAssertEqual(try Data(contentsOf: receipt), sourceCalls)
@@ -541,7 +542,8 @@ final class SearchAlertWriteRecoveryTests: XCTestCase {
                                  acceptanceRoot: fixture.root)
         XCTAssertEqual(fixture.alerts.watches.map(\.id), [first.id, second.id])
         guard case .chooseWatch = await fixture.alerts.checkNow() else {
-            return XCTFail("A manual check without a selection must not choose a different saved query")
+            XCTFail("A manual check without a selection must not choose a different saved query")
+            return
         }
 
         let allSucceeded = await fixture.alerts.checkIfDue()
@@ -591,7 +593,8 @@ final class SearchAlertWriteRecoveryTests: XCTestCase {
         XCTAssertGreaterThan(deadline, Date())
         let second = try XCTUnwrap(paused.last?.id)
         guard case .rateLimited(let manualDeadline) = await fixture.alerts.checkNow(watchID: second) else {
-            return XCTFail("Checking the other search should return the same public-search cooldown")
+            XCTFail("Checking the other search should return the same public-search cooldown")
+            return
         }
         XCTAssertEqual(manualDeadline, deadline)
         _ = await fixture.alerts.checkIfDue()
@@ -630,12 +633,14 @@ final class SearchAlertWriteRecoveryTests: XCTestCase {
         fixture.alerts.configure(file: watchFile,
             service: AcceptanceDiscoveryHistory(root: fixture.root, sequence: .bc), acceptanceRoot: fixture.root)
         guard case .complete(let firstCount, let titles, _) = await fixture.alerts.checkNow() else {
-            return XCTFail("A complete manual check should return its new matches")
+            XCTFail("A complete manual check should return its new matches")
+            return
         }
         XCTAssertEqual(firstCount, 1)
         XCTAssertEqual(titles, ["Senior Service Designer"])
         guard case .complete(let secondCount, let secondTitles, _) = await fixture.alerts.checkNow() else {
-            return XCTFail("The repeated complete check should return its actual delta")
+            XCTFail("The repeated complete check should return its actual delta")
+            return
         }
         XCTAssertEqual(secondCount, 0)
         XCTAssertTrue(secondTitles.isEmpty)
@@ -644,7 +649,8 @@ final class SearchAlertWriteRecoveryTests: XCTestCase {
         fixture.alerts.configure(file: watchFile,
             service: AcceptanceDiscoveryHistory(root: fixture.root, sequence: .unavailable), acceptanceRoot: fixture.root)
         guard case .incomplete = await fixture.alerts.checkNow() else {
-            return XCTFail("An incomplete source result must not be reported as a complete check")
+            XCTFail("An incomplete source result must not be reported as a complete check")
+            return
         }
         XCTAssertEqual(try Data(contentsOf: watchFile), beforeFailure,
             "An incomplete search must not advance the saved comparison baseline")
@@ -657,7 +663,8 @@ final class SearchAlertWriteRecoveryTests: XCTestCase {
         alerts.configure(file: root.appendingPathComponent("no-watch.json"),
             service: AcceptanceDiscoveryHistory(root: root, sequence: .ab), acceptanceRoot: root)
         guard case .noSavedSearch = await alerts.checkNow() else {
-            return XCTFail("Missing saved search must be an explicit no-watch result")
+            XCTFail("Missing saved search must be an explicit no-watch result")
+            return
         }
     }
 

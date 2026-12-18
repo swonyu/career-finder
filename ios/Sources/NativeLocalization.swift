@@ -244,32 +244,22 @@ struct NativeCopy {
     }
     private func interpolate(_ format: String, _ arguments: [String]) -> String {
         // Replace only original resource placeholders; inserted user text is not interpreted again.
-        let expression = try! NSRegularExpression(pattern: "\\{([0-9]+)\\}")
-        var result = format
-        let matches = expression.matches(in: format, range: NSRange(format.startIndex..., in: format))
-        for match in matches.reversed() {
-            guard let numberRange = Range(match.range(at: 1), in: format), let index = Int(format[numberRange]),
-                  arguments.indices.contains(index), let range = Range(match.range, in: result) else { continue }
+        let placeholder = #/\{([0-9]+)\}/#.matchingSemantics(.unicodeScalar)
+        return format.replacing(placeholder) { match -> String in
+            guard let index = Int(match.1), arguments.indices.contains(index) else { return String(match.0) }
             let argument = arguments[index]
-            result.replaceSubrange(range, with: isArabic ? "\u{2068}" + argument + "\u{2069}" : argument)
+            return isArabic ? "\u{2068}" + argument + "\u{2069}" : argument
         }
-        return result
     }
     /// Keep each Latin phrase in one isolate so multiword names retain their word order.
     /// Only internal token punctuation is included; sentence punctuation stays outside.
     /// This applies only to localized app-owned text, before inserting original payloads.
     private func isolateLatinRuns(_ text: String) -> String {
         // Join ordinary/nonbreaking spaces, but never placeholders, tabs or newlines.
-        let expression = try! NSRegularExpression(
-            pattern: #"[A-Za-z][A-Za-z0-9]*(?:[._+-][A-Za-z0-9]+)*(?:[ \u00A0\u202F]+[A-Za-z0-9]+(?:[._+-][A-Za-z0-9]+)*)*"#)
-        let matches = expression.matches(in: text, range: NSRange(text.startIndex..., in: text))
-        var result = text
-        for match in matches.reversed() {
-            guard let range = Range(match.range, in: result) else { continue }
-            let phrase = String(result[range])
-            result.replaceSubrange(range, with: "\u{2068}" + phrase + "\u{2069}")
+        let phrase = #/[A-Za-z][A-Za-z0-9]*(?:[._+-][A-Za-z0-9]+)*(?:[ \u{00A0}\u{202F}]+[A-Za-z0-9]+(?:[._+-][A-Za-z0-9]+)*)*/#
+        return text.replacing(phrase.matchingSemantics(.unicodeScalar)) { match in
+            "\u{2068}" + match.0 + "\u{2069}"
         }
-        return result
     }
 
     func callAsFunction(_ text: String) -> String {

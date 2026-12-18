@@ -19,7 +19,7 @@ function recordedResumeName(resume) {
   // Preserve the original bounded/control-checked legacy filename, including
   // previously accepted unpaired surrogates. New-write validation is stricter;
   // applying it here would silently erase historical evidence from the view.
-  if (typeof resume?.name !== 'string' || resume.name.length > 180 || /[\x00-\x1f\x7f]/.test(resume.name)) return null;
+  if (typeof resume?.name !== 'string' || resume.name.length > 180 || /[^\x20-\x7e\x80-\uffff]/.test(resume.name)) return null;
   const name = resume.name.trim();
   return /\.pdf$/i.test(name) && !/[/\\:]/.test(name) && !name.startsWith('.') ? name : null;
 }
@@ -448,7 +448,7 @@ export function createHostedApplicationHandler({clock=Date.now,adapterFactory=ma
       }
       if(route==='jobs'&&request.method==='POST'){
         const body=object(await applicationBody(),['url','title','company','location','country']),address=publicURL(body.url),target=leverTarget(address);let job;
-        if(target)job=await adapter.posting(target);else{const canonicalURL=new URL(address);for(const key of [...canonicalURL.searchParams.keys()])if(/^utm_/i.test(key)||['gclid','fbclid'].includes(key))canonicalURL.searchParams.delete(key);canonicalURL.searchParams.sort();job={provider:'manual',key:'manual:'+sha256(canonicalURL.origin+canonicalURL.pathname.replace(/\/$/,'')+canonicalURL.search),url:address,title:text(body.title,'Job title',500,false),company:text(body.company,'Employer',250,false),location:text(body.location,'Location',500),country:country(body.country),region:null,site:null,postingId:null,workMode:'',metadataHash:null}}
+        if(target)job=await adapter.posting(target);else{const canonicalURL=new URL(address);for(const key of Array.from(canonicalURL.searchParams.keys()))if(/^utm_/i.test(key)||['gclid','fbclid'].includes(key))canonicalURL.searchParams.delete(key);canonicalURL.searchParams.sort();job={provider:'manual',key:'manual:'+sha256(canonicalURL.origin+canonicalURL.pathname.replace(/\/$/,'')+canonicalURL.search),url:address,title:text(body.title,'Job title',500,false),company:text(body.company,'Employer',250,false),location:text(body.location,'Location',500),country:country(body.country),region:null,site:null,postingId:null,workMode:'',metadataHash:null}}
         const existing=await first('SELECT id FROM jobs WHERE workspace_id=? AND job_key=?',ws.id,job.key),id=existing?.id??randomUUID();
         if(readV2) {
           // Return the canonical ID in the write itself, including an upsert

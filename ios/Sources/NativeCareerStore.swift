@@ -91,14 +91,14 @@ struct RoleReview: Equatable {
     private struct Pattern {
         let id: String
         let label: String
-        let expression: NSRegularExpression
+        let expression: NSRegularExpression?
         init(_ id: String, _ label: String, _ pattern: String) {
             self.id = id; self.label = label
             // Unicode-aware boundaries avoid Bioscience, Swiftly, GitHub and NoSQL matches.
-            expression = try! NSRegularExpression(pattern: #"(?<![\p{L}\p{N}_])(?:"# + pattern + #")(?![\p{L}\p{N}_])"#, options: .caseInsensitive)
+            expression = compileCareerPattern(#"(?<![\p{L}\p{N}_])(?:"# + pattern + #")(?![\p{L}\p{N}_])"#, options: .caseInsensitive)
         }
         func matches(_ text: String) -> Bool {
-            expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+            expression?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
         }
     }
     private static let rolePatterns: [Pattern] = [

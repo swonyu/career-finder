@@ -274,9 +274,10 @@ function ComboboxChip({
 
 function ComboboxChipsInput({
   className,
-  children,
   ...props
 }: ComboboxPrimitive.Input.Props) {
+  // Children cannot be passed to the underlying input.
+  delete props.children
   return (
     <ComboboxPrimitive.Input
       data-slot="combobox-chip-input"

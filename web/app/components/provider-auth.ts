@@ -14,7 +14,7 @@ export function oauthReturn(search: string): { provider: Provider; result: "conn
   return { provider: provider as Provider, result: result as "connected" | "signed_in" | "cancelled" | "failed" | "already_linked" | "email_required" };
 }
 export function internalAuthRedirect(value: unknown, origin: string): string {
-  if (typeof value !== "string" || value.length > 2048 || !value.startsWith("/") || value.startsWith("//") || /[\\\x00-\x20]/.test(value)) throw Error("The sign-in destination could not be verified.");
+  if (typeof value !== "string" || value.length > 2048 || !value.startsWith("/") || value.startsWith("//") || /[^\x21-\uffff]|\\/.test(value)) throw Error("The sign-in destination could not be verified.");
   const url = new URL(value, origin);
   if (url.origin !== new URL(origin).origin || !["/connect", "/account", "/phone", "/signout-with-chatgpt"].includes(url.pathname)) throw Error("The sign-in destination could not be verified.");
   if (url.pathname === "/signout-with-chatgpt" && !["/connect", "/account", "/phone"].includes(url.searchParams.get("return_to") ?? "")) throw Error("The sign-out destination could not be verified.");

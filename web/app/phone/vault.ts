@@ -77,7 +77,7 @@ function accountPrefix(value: string): boolean {
   if (!match || value.length > 560) return false;
   try {
     const account = decodeURIComponent(match[1]);
-    return account.length > 0 && !/[\x00-\x1f\x7f-\x9f]/u.test(account) && encodeURIComponent(account) === match[1];
+    return account.length > 0 && !/\p{Cc}/u.test(account) && encodeURIComponent(account) === match[1];
   } catch { return false; }
 }
 

@@ -112,7 +112,11 @@ try {
   const privateJob=await job(privateOwner,25),probeJob=await job(privateProbe,25),beforePrivateReceipt=await plan(privateProbe,[probeJob.id]);
   const ownerReview=await plan(privateOwner,[privateJob.id]);await submit(privateOwner,ownerReview);const ownerBeforeProbe=await settled(privateOwner,ownerReview.id);
   const afterPrivateReceipt=await plan(privateProbe,[probeJob.id]);
-  const withoutAttemptId=items=>items.map(({attemptId,...item})=>item);
+  const withoutAttemptId=items=>items.map(item=>{
+    const review={...item};
+    delete review.attemptId;
+    return review;
+  });
   check('separate unverified workspaces return the same review before and after a private confirmed receipt',()=>{assert.deepEqual(withoutAttemptId(afterPrivateReceipt.items),withoutAttemptId(beforePrivateReceipt.items));assert.equal(afterPrivateReceipt.items[0].state,'ready');assert.equal(counts.get(25),1)});
   await submit(privateProbe,afterPrivateReceipt);const probeDispatched=await settled(privateProbe,afterPrivateReceipt.id),ownerAfterProbe=(await privateOwner.request('GET','workspace')).data;
   check('independently approved workspaces dispatch without a cross-workspace index or status dependency',()=>{assert.equal(probeDispatched.attempts.find(a=>a.planId===afterPrivateReceipt.id).state,'confirmed');assert.equal(counts.get(25),2);assert.deepEqual(ownerAfterProbe,ownerBeforeProbe)});

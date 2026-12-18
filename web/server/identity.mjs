@@ -48,7 +48,7 @@ export async function captureOwnerLifecycle(env, ownerId, {startedAt, now = Date
 }
 
 function plainText(value, max) {
-  return typeof value === 'string' && value.length > 0 && value.length <= max && !/[\x00-\x1f\x7f]/.test(value) ? value : null;
+  return typeof value === 'string' && value.length > 0 && value.length <= max && !/[^\x20-\x7e\x80-\uffff]/.test(value) ? value : null;
 }
 /** These OAI headers are supplied by the Sites ingress. They are never accepted from our own SSR headers. */
 function sitesIdentity(request) {
@@ -83,7 +83,7 @@ export async function resolveBrowserIdentity(request, env, {now = Date.now()} = 
 /** Strip every caller-supplied internal identity field before the Worker injects verified values. */
 export function stripInternalIdentityHeaders(request) {
   const headers = new Headers(request.headers);
-  for (const name of [...headers.keys()]) if (name.toLowerCase().startsWith(INTERNAL_PREFIX)) headers.delete(name);
+  for (const name of Array.from(headers.keys())) if (name.toLowerCase().startsWith(INTERNAL_PREFIX)) headers.delete(name);
   return new Request(request, {headers});
 }
 export function verifiedSSRRequest(request, identity) {

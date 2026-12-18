@@ -9,7 +9,7 @@ export const stageNames: Record<(typeof stages)[number], string> = { saved: "Sav
 export const countryCodes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
 
 function checkedPublicURL(input: string, writing: boolean): URL {
-  if (typeof input !== "string" || /[\s\\\x00-\x1f\x7f]/u.test(input) || /[\uD800-\uDFFF]/u.test(input)) throw Error("Enter a complete public HTTPS link without spaces.");
+  if (typeof input !== "string" || /[^\x20-\x7e\x80-\u{10ffff}]|[\s\\]/u.test(input) || /[\uD800-\uDFFF]/u.test(input)) throw Error("Enter a complete public HTTPS link without spaces.");
   if (writing && input.length > 2048) throw Error("This link is too long. Use a shorter link.");
   let url: URL;
   try { url = new URL(input); } catch { throw Error("Enter a complete public HTTPS link without spaces."); }
@@ -33,7 +33,7 @@ export function historicalPublicURL(input: string): string {
 
 export function linkedInURL(input: string): string {
   const fail = () => { throw Error("Use your personal LinkedIn profile link, starting with https://www.linkedin.com/in/."); };
-  if (typeof input !== "string" || input.length > 2048 || /[\x00-\x20\x7f\\]/.test(input)) return fail();
+  if (typeof input !== "string" || input.length > 2048 || /[^\x21-\x7e\x80-\uffff]|\\/.test(input)) return fail();
   const parts = input.match(/^https:\/\/((?:www\.|[a-z]{2,3}\.)?linkedin\.com(?::443)?)([^?#]*)(?:\?[^#]*)?(?:#.*)?$/i);
   if (!parts) return fail();
   let decoded: string, slug: string;
@@ -43,7 +43,7 @@ export function linkedInURL(input: string): string {
     if (!path) return fail();
     slug = decodeURIComponent(path[1]);
   } catch { return fail(); }
-  if (/[\x00-\x1f\x7f-\x9f]|\p{Cf}/u.test(decoded) || !slug || slug === "." || slug === ".." || /[/\\%\s\x00-\x1f\x7f-\x9f]/u.test(slug)) return fail();
+  if (/\p{Cc}|\p{Cf}/u.test(decoded) || !slug || slug === "." || slug === ".." || /[/\\%\s\p{Cc}]/u.test(slug)) return fail();
   let encoded: string;
   try { encoded = encodeURIComponent(slug).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`); } catch { return fail(); }
   const value = `https://www.linkedin.com/in/${encoded}`;
@@ -57,7 +57,7 @@ export function jobIdentity(input: string): string {
   url.hash = "";
   const lever = url.pathname.match(/^\/([a-z0-9][a-z0-9_-]{0,79})\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})(?:\/apply)?\/?$/i);
   if (["jobs.lever.co", "jobs.eu.lever.co"].includes(url.hostname) && lever) return `${url.origin}/${lever[1].toLowerCase()}/${lever[2].toLowerCase()}`;
-  for (const key of [...url.searchParams.keys()]) if (/^utm_/i.test(key) || ["gclid", "fbclid", "lever-source", "lever-origin"].includes(key)) url.searchParams.delete(key);
+  for (const key of Array.from(url.searchParams.keys())) if (/^utm_/i.test(key) || ["gclid", "fbclid", "lever-source", "lever-origin"].includes(key)) url.searchParams.delete(key);
   if (["jobs.lever.co", "jobs.eu.lever.co"].includes(url.hostname)) url.pathname = url.pathname.replace(/\/apply\/?$/, "");
   url.pathname = url.pathname.replace(/\/$/, "");
   url.searchParams.sort();
@@ -79,13 +79,13 @@ export function friendlyDate(input: string, language?: "en" | "ar"): string {
   const [year, month, day] = input.split("-").map(Number);
   return new Intl.DateTimeFormat(language === "ar" ? "ar-SA-u-ca-gregory-nu-arab" : language, { year: "numeric", month: "short", day: "numeric" }).format(new Date(year, month - 1, day, 12));
 }
-const boundedText = (max: number) => z.string().max(max).refine(v => !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v), "Unsupported control characters");
+const boundedText = (max: number) => z.string().max(max).refine(v => !/[^\t\n\r\x20-\x7e\x80-\uffff]/.test(v), "Unsupported control characters");
 const https = z.string().max(2048).refine(v => { try { publicURL(v); return true; } catch { return false; } }, "Invalid HTTPS URL");
 const historicalHTTPS = z.string().refine(v => { try { historicalPublicURL(v); return true; } catch { return false; } }, "Invalid HTTPS URL");
 const timestamp = z.string().max(80).refine(v => Number.isFinite(Date.parse(v)), "Invalid timestamp");
 const date = z.string().refine(v => v === "" || civilDate(v), "Choose a valid calendar date");
-const recordedPDFName = boundedText(180).refine(value => value === value.trim() && /\.pdf$/i.test(value) && !/[\x00-\x1f\x7f/\\:]/.test(value) && !value.startsWith("."), "Use a plain PDF filename");
-const manualResumeName = boundedText(180).refine(value => !/[\x00-\x1f\x7f/\\:]/.test(value), "Enter only the filename, without a folder path.");
+const recordedPDFName = boundedText(180).refine(value => value === value.trim() && /\.pdf$/i.test(value) && !/[^\x20-\x7e\x80-\uffff]|[/\\:]/.test(value) && !value.startsWith("."), "Use a plain PDF filename");
+const manualResumeName = boundedText(180).refine(value => !/[^\x20-\x7e\x80-\uffff]|[/\\:]/.test(value), "Enter only the filename, without a folder path.");
 const linkedin = z.string().max(2048).refine(v => { if (!v) return true; try { return linkedInURL(v) === v; } catch { return false; } }, "Invalid LinkedIn link");
 export const resumeSchema = z.object({ name: boundedText(180).refine(value => /\.pdf$/i.test(value) && !/[/\\:]/.test(value) && !value.startsWith("."), "Use a plain PDF filename"), mime: z.literal("application/pdf"), size: z.number().int().min(8).max(MAX_PDF_BYTES), sha256: z.string().regex(/^[a-f0-9]{64}$/), dataBase64: z.string().max(Math.ceil(MAX_PDF_BYTES / 3) * 4).refine(value => value.length >= 12 && value.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(value) && value.startsWith("JVBERi0"), "Invalid PDF bytes").optional() }).refine(value => !value.dataBase64 || value.dataBase64.length / 4 * 3 - (value.dataBase64.endsWith("==") ? 2 : value.dataBase64.endsWith("=") ? 1 : 0) === value.size, "PDF byte size does not match its metadata");
 export const profileSchema = z.object({

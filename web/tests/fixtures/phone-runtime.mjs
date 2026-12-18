@@ -38,7 +38,7 @@ const phoneRuntime = {
     if(url.pathname==='/__fixture/state')return Response.json({posts,providerGets,storageReads,storageWrites});
     time+=1500;
     const headers=new Headers(request.headers),actor=headers.get('x-fixture-actor'),disabled=headers.get('x-fixture-disable-provider')==='true';
-    for(const name of [...headers.keys()])if(name.startsWith('oai-authenticated-user-')||name.startsWith('x-fixture-'))headers.delete(name);
+    for(const name of Array.from(headers.keys()))if(name.startsWith('oai-authenticated-user-')||name.startsWith('x-fixture-'))headers.delete(name);
     const identity=accounts[actor];
     if(identity){headers.set('oai-authenticated-user-id',identity.id);headers.set('oai-authenticated-user-email',identity.email)}
     headers.set('host',new URL(SERVICE_ORIGIN).host);

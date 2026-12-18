@@ -56,7 +56,7 @@ export function validatePDFBytes(bytes: Uint8Array, { signal, createWorker, time
 
 export async function readCheckedPDF(file: File, options: Options = {}): Promise<{ resume: NonNullable<Profile["resume"]>; pageCount: number }> {
   if (options.signal?.aborted) throw cancelled();
-  if (file.size < 64 || file.size > MAX_PDF_BYTES || !/\.pdf$/i.test(file.name) || file.name.length > 180 || file.name.startsWith(".") || /[\x00-\x1f\x7f/\\:]/.test(file.name)) throw Error("Choose a readable PDF with a simple filename, up to 5 MiB. Your previous CV was kept.");
+  if (file.size < 64 || file.size > MAX_PDF_BYTES || !/\.pdf$/i.test(file.name) || file.name.length > 180 || file.name.startsWith(".") || /[^\x20-\x7e\x80-\uffff]|[/\\:]/.test(file.name)) throw Error("Choose a readable PDF with a simple filename, up to 5 MiB. Your previous CV was kept.");
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (options.signal?.aborted) throw cancelled();
   if (bytes.byteLength !== file.size) throw invalid();

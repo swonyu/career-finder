@@ -170,7 +170,7 @@ test('the public rights gate refuses even duplicate sources before database or p
   ]){
     let fetches=0,databaseReads=0;
     const handler=createDiscoveryHandler({fetchImpl:async()=>{fetches++;assert.fail('No provider request is allowed');},clock:()=>0});
-    const env={get DB(){databaseReads++;assert.fail('A duplicate request must fail before storage access');}};
+    const env={get DB(){databaseReads++;return assert.fail('A duplicate request must fail before storage access');}};
     const url=new URL('/api/discovery/search',SERVICE_ORIGIN);
     for(const source of sources) url.searchParams.append('source',source);
     const response=await handler(new Request(url),env),data=await response.json();

@@ -506,7 +506,7 @@ enum CVProfileReader {
               min(city.box.maxX, same.box.maxX) - max(city.box.minX, same.box.minX)
                 >= 0.5 * min(city.box.width, same.box.width) else { return nil }
         let value = city.text.dropFirst("المدينة:".count).trimmingCharacters(in: .whitespaces)
-        return SaudiJobLocation.isCityOnly(value, parsedCity: nil) ? city : nil
+        return SaudiJobLocation.isCityOnly(value, parsedCity: nil) == true ? city : nil
     }
 
     /// With automatic language detection, Vision can join an Arabic label to a Latin
@@ -1639,7 +1639,7 @@ struct CVProfileSuggestions {
            Self.labeled([header[2]], labels: ["City", "المدينة"]) == city,
            Self.isProfessionalTitle(role), let approved = CVApprovedSearchTerm.exactRole(role).map(Self.heading),
            !Self.programLabels.contains(where: { approved.hasPrefix($0 + " ") || approved.hasSuffix(" " + $0) }),
-           SaudiJobLocation.isCityOnly(city, parsedCity: nil),
+           SaudiJobLocation.isCityOnly(city, parsedCity: nil) == true,
            unverifiedOpeningNameForSearch == header[0] {
             nameForReview = Self.shortHeaderName(header[0], role: role, city: city)
         }
@@ -2349,7 +2349,7 @@ struct CVProfileSuggestions {
     }
 
     private func screenRoleIdentity(_ phrase: String) -> String? {
-        guard !SaudiJobLocation.isCityOnly(phrase, parsedCity: values[.city]) else { return nil }
+        guard SaudiJobLocation.isCityOnly(phrase, parsedCity: values[.city]) == false else { return nil }
         func words(_ text: String) -> String { Self.normalizedTitleWords(text) }
         let candidate = words(phrase)
         guard !explicitOrganizations.contains(candidate) else { return nil }
@@ -3054,7 +3054,7 @@ struct CVProfileSuggestions {
         guard name.range(of: pattern, options: .regularExpression) != nil,
               conventionalNameCandidate(plain, referenceNames: []) == plain,
               !isTemplateNamePlaceholder(plain), !contactHeadings.contains(heading(plain)),
-              CVApprovedSearchTerm.exactRole(name) == nil, !SaudiJobLocation.isCityOnly(name, parsedCity: nil) else { return nil }
+              CVApprovedSearchTerm.exactRole(name) == nil, SaudiJobLocation.isCityOnly(name, parsedCity: nil) == false else { return nil }
         let words = normalizedTitleWords(name).split(separator: " ")
         let labels: Set<Substring> = ["candidate", "name", "placeholder", "sample", "template", "referee",
             "employer", "organization", "recruitment", "الاسم", "اسم", "المرشح", "نموذج", "المرجع", "مرجع", "التوظيف",
@@ -3062,7 +3062,7 @@ struct CVProfileSuggestions {
         let context = Set(normalizedTitleWords(role + " " + city).split(separator: " "))
         guard words.count == 2, words[0] != words[1], labels.isDisjoint(with: words),
               context.isDisjoint(with: words),
-              !words.contains(where: { SaudiJobLocation.isCityOnly(String($0), parsedCity: nil) }) else { return nil }
+              words.allSatisfy({ SaudiJobLocation.isCityOnly(String($0), parsedCity: nil) == false }) else { return nil }
         let parts = name.split(separator: " ")
         guard parts.count == 2, parts.allSatisfy({ part in
             guard let first = part.unicodeScalars.first else { return false }

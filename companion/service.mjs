@@ -81,13 +81,13 @@ export function createApplicationService({dataDir,configPath=process.env.CAREER_
     db.prepare('INSERT OR IGNORE INTO meta(key,value) VALUES(?,?)').run('identity_salt',randomBytes(32).toString('hex'));
     db.prepare("UPDATE attempts SET state='uncertain',error_code='service_restarted',error_message='The service restarted before a durable provider result was recorded. Reconcile this attempt before applying again.' WHERE state='dispatching'").run();
     for(const name of ['applications.sqlite-wal','applications.sqlite-shm']){const f=path.join(directory,name);if(fs.existsSync(f))fs.chmodSync(f,0o600)}
-    loadConfiguration(configPath,env);
+    loadConfiguration(configPath);
   }catch(error){try{db?.close()}catch{}releaseLock();throw error}
   const salt=db.prepare('SELECT value FROM meta WHERE key=?').get('identity_salt').value;
   const active=new Map();let serial=Promise.resolve(),closed=false,lastDispatchAt=0;
   let pairingAttempts=[];
   const now=()=>clock();const iso=()=>new Date(now()).toISOString();
-  const config=()=>loadConfiguration(configPath,env);
+  const config=()=>loadConfiguration(configPath);
   const identity=email=>createHmac('sha256',salt).update(email.trim().toLowerCase()).digest('hex');
   function transaction(fn){db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result}catch(error){try{db.exec('ROLLBACK')}catch{}throw error}}
   function send(res,status,data,extra={}){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra});res.end(json(data))}
@@ -240,7 +240,7 @@ export function createApplicationService({dataDir,configPath=process.env.CAREER_
         const body=object(await jsonBody(req),['url','title','company','location','country']);
         const url=publicURL(body.url),target=leverTarget(url);let job;
         if(target)job=await adapter.posting(target);
-        else {const identityURL=new URL(url);for(const key of [...identityURL.searchParams.keys()])if(/^utm_/i.test(key)||['gclid','fbclid'].includes(key))identityURL.searchParams.delete(key);identityURL.searchParams.sort();job={provider:'manual',key:'manual:'+sha256(identityURL.origin+identityURL.pathname.replace(/\/$/,'')+identityURL.search),url,title:text(body.title,'Job title',500,false),company:text(body.company,'Employer',250,false),location:text(body.location,'Job location',500),country:country(body.country),region:null,site:null,postingId:null,workMode:'',metadataHash:null};}
+        else {const identityURL=new URL(url);for(const key of Array.from(identityURL.searchParams.keys()))if(/^utm_/i.test(key)||['gclid','fbclid'].includes(key))identityURL.searchParams.delete(key);identityURL.searchParams.sort();job={provider:'manual',key:'manual:'+sha256(identityURL.origin+identityURL.pathname.replace(/\/$/,'')+identityURL.search),url,title:text(body.title,'Job title',500,false),company:text(body.company,'Employer',250,false),location:text(body.location,'Job location',500),country:country(body.country),region:null,site:null,postingId:null,workMode:'',metadataHash:null};}
         const existing=db.prepare('SELECT id FROM jobs WHERE workspace_id=? AND job_key=?').get(ws.id,job.key),id=existing?.id??randomUUID();
         if(existing)db.prepare('UPDATE jobs SET data_json=? WHERE id=? AND workspace_id=?').run(json(job),id,ws.id);else db.prepare('INSERT INTO jobs(id,workspace_id,job_key,data_json) VALUES(?,?,?,?)').run(id,ws.id,job.key,json(job));
         send(res,existing?200:201,{ok:true,job:jobView({...job,id})});return true;

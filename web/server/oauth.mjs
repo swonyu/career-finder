@@ -49,14 +49,14 @@ const providerName = value => { if (!Object.hasOwn(OAUTH_PROVIDERS, value)) fail
 const safeReturn = (value, fallback) => RETURN_PATHS.has(value) ? value : fallback;
 const verifiedEmail = claims => claims.email_verified === true && typeof claims.email === 'string' && claims.email.length <= 254 && /^[^\s@<>]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/.test(claims.email) ? claims.email.toLowerCase() : null;
 const signedName = value => {
-  if (typeof value !== 'string' || value.length > 150 || /[\x00-\x1f\x7f-\x9f]|\p{Cf}|[\uD800-\uDFFF]/u.test(value)) return null;
+  if (typeof value !== 'string' || value.length > 150 || /\p{Cc}|\p{Cf}|[\uD800-\uDFFF]/u.test(value)) return null;
   const name = value.normalize('NFC').trim();
   return name && name.length <= 150 ? name : null;
 };
 const providerSession = identity => identity?.method === 'google' || identity?.method === 'linkedin';
 function configured(env, provider) {
   const prefix = OAUTH_PROVIDERS[provider].prefix, clientId = env[`${prefix}_CLIENT_ID`], clientSecret = env[`${prefix}_CLIENT_SECRET`];
-  if (typeof clientId !== 'string' || !/^[A-Za-z0-9._-]{5,255}$/.test(clientId) || typeof clientSecret !== 'string' || clientSecret.length < 8 || clientSecret.length > 512 || /[\x00-\x20\x7f]/.test(clientSecret)) return null;
+  if (typeof clientId !== 'string' || !/^[A-Za-z0-9._-]{5,255}$/.test(clientId) || typeof clientSecret !== 'string' || clientSecret.length < 8 || clientSecret.length > 512 || /[^\x21-\x7e\x80-\uffff]/.test(clientSecret)) return null;
   return {clientId,clientSecret};
 }
 function securityHeaders(extra = {}) { return {'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',...extra}; }
@@ -146,7 +146,7 @@ export function createOAuthHandler({fetchImpl = fetch, clock = Date.now, diagnos
       if (provider === 'google' && !verifiedEmail(payload)) throw new Error('verified-email');
       if (provider === 'google') encodeURIComponent(payload.email);
     } catch { diagnostic?.remember('provider_identity_invalid'); fail('provider_identity_invalid','The provider identity could not be verified. Start again.',401); }
-    let displayName = typeof payload.name === 'string' && payload.name.length <= 500 && !/[\x00-\x1f\x7f]/.test(payload.name) ? payload.name.trim() : '';
+    let displayName = typeof payload.name === 'string' && payload.name.length <= 500 && !/[^\x20-\x7e\x80-\uffff]/.test(payload.name) ? payload.name.trim() : '';
     try { encodeURIComponent(displayName); } catch { displayName = ''; }
     // Basic LinkedIn linking does not request or collect email. Direct login
     // uses the signed subject even when a verified email is unavailable.
@@ -161,7 +161,7 @@ export function createOAuthHandler({fetchImpl = fetch, clock = Date.now, diagnos
     // UserInfo request may add a verified email, but its absence or temporary
     // failure never invents one or blocks this member's account. The access
     // token exists only for this request and is never persisted.
-    if (typeof token.access_token !== 'string' || !token.access_token || token.access_token.length > 8192 || /[\x00-\x20\x7f]/.test(token.access_token)) return claims;
+    if (typeof token.access_token !== 'string' || !token.access_token || token.access_token.length > 8192 || /[^\x21-\x7e\x80-\uffff]/.test(token.access_token)) return claims;
     diagnostic?.at('userinfo_exchange');
     let info;
     try { info = await providerJSON(OAUTH_PROVIDERS.linkedin.userinfo,{method:'GET',headers:{Accept:'application/json',Authorization:'Bearer '+token.access_token}},MAX_USERINFO_BYTES,diagnostic); }
@@ -379,7 +379,7 @@ export function createOAuthHandler({fetchImpl = fetch, clock = Date.now, diagnos
           return feedback(transaction.return_to,provider,cancelled ? 'cancelled' : 'failed',[clearOAuthBrowserCookie()]);
         }
         const code = url.searchParams.get('code');
-        if (!code || code.length > 4096 || /[\x00-\x20\x7f]/.test(code)) fail('invalid_callback','The provider did not return an authorization code. Start again.',400);
+        if (!code || code.length > 4096 || /[^\x21-\x7e\x80-\uffff]/.test(code)) fail('invalid_callback','The provider did not return an authorization code. Start again.',400);
         const config = configured(env,provider); if (!config) fail('provider_not_configured','This provider connection is not available yet.',503);
         const form = new URLSearchParams({grant_type:'authorization_code',client_id:config.clientId,client_secret:config.clientSecret,redirect_uri:`${AUTH_ORIGIN}/auth/${provider}/callback`,code});
         if (provider === 'google') form.set('code_verifier',transaction.verifier);

@@ -253,7 +253,7 @@ const after = suffixes.split('|').map(word => [' ' + key(word), word]);
 // The returned value is always built from catalog constants. Never pass a
 // matching slice of client text on to the job provider.
 function exactRole(title) {
-  if (typeof title !== 'string' || title.length > 120 || /[\u0000-\u001f\u007f\u0085]/u.test(title)) return null;
+  if (typeof title !== 'string' || title.length > 120 || /[^\x20-\x7e\x80-\u{10ffff}]|\u0085/u.test(title)) return null;
   if (exact.has(title)) return exact.get(title);
   const normalized = key(title);
   if (folded.has(normalized)) return folded.get(normalized);
@@ -280,7 +280,7 @@ const labels = [
 ];
 
 export function approvedCVTitle(title) {
-  if (typeof title !== 'string' || title.length > 120 || /[\u0000-\u001f\u007f\u0085]/u.test(title)) return null;
+  if (typeof title !== 'string' || title.length > 120 || /[^\x20-\x7e\x80-\u{10ffff}]|\u0085/u.test(title)) return null;
   const direct = exactRole(title);
   if (direct) return direct;
   const normalized = key(title);

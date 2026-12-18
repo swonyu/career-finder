@@ -51,7 +51,7 @@ function plain(value,max){
   const decoded=value.slice(0,20000).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(whole,entity)=>{
     if(entity[0]!=='#')return ({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '})[entity.toLowerCase()]??' ';
     const n=entity[1].toLowerCase()==='x'?parseInt(entity.slice(2),16):Number(entity.slice(1));return n>0&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):' ';
-  }).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/gu,' ').trim();
+  }).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[^\x20-\x7e\x80-\uffff]|[<>\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/gu,' ').trim();
   return [...decoded].slice(0,max).join('');
 }
 export const DISCOVERY_SOURCES=Object.freeze(CATALOG_INPUT.map(([provider,region,board,name,employerCountry])=>
@@ -72,7 +72,7 @@ function parseQuery(url){
   const sources=(sourceValues.length?sourceValues:DEFAULT_DISCOVERY_SOURCES).map(parseDiscoverySource);
   if(new Set(sources.map(s=>s.id)).size!==sources.length)invalid('Choose each employer board only once.');
   const q=p.get('q')??'',location=p.get('location')??'',remote=p.get('remote')??'any',cursor=p.get('cursor');
-  if([...q].length>120||[...location].length>100||/[\x00-\x1f\x7f]/.test(q+location)||!['any','remote'].includes(remote))invalid('Use up to 120 keyword characters, 100 location characters and a valid remote filter.');
+  if([...q].length>120||[...location].length>100||/[^\x20-\x7e\x80-\uffff]/.test(q+location)||!['any','remote'].includes(remote))invalid('Use up to 120 keyword characters, 100 location characters and a valid remote filter.');
   const query={sources,q:fold(q.trim()),location:fold(location.trim()),remote};
   const queryHash=sha256(JSON.stringify({sources:sources.map(s=>s.id),q:query.q,location:query.location,remote}));
   let page=null;
@@ -126,7 +126,7 @@ export function normalizeDiscoveryJob(raw,source,now=Date.now()){
 function cvFeedTitles(url) {
   const values = url.searchParams.getAll('title');
   if (url.search.length > 9_000 || [...url.searchParams.keys()].some(key => key !== 'title') ||
-      values.length > 6 || values.some(value => value.length > 120 || /[\x00-\x1f\x7f]/.test(value))) {
+      values.length > 6 || values.some(value => value.length > 120 || /[^\x20-\x7e\x80-\uffff]/.test(value))) {
     invalid('Use up to six role titles of 120 characters each.');
   }
   // Older clients can send free text. Only catalog output may reach the listings provider.
@@ -170,7 +170,7 @@ function hasPublicContact(value) {
 }
 
 function headcountPostingURL(raw) {
-  if (typeof raw !== 'string' || raw.length > 2048 || /[\s\\\x00-\x1f\x7f]/.test(raw)) return null;
+  if (typeof raw !== 'string' || raw.length > 2048 || /[^\x20-\x7e\x80-\uffff]|[\s\\]/.test(raw)) return null;
   try {
     const url = new URL(raw), host = url.hostname;
     if (url.protocol !== 'https:' || url.username || url.password || url.port || !/^[a-z0-9.-]+\.[a-z][a-z0-9-]+$/.test(host) ||

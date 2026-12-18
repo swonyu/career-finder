@@ -19,7 +19,7 @@ export type SearchNewResult = {
 const MAX_QUERIES = 8, MAX_BOARDS = 4, MAX_BOARD_IDS = 1000, MAX_TOTAL_IDS = 4000, MAX_RESULTS = 200;
 const fold = (value: string) => value.trim().normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
-const validId = (id: unknown): id is string => typeof id === "string" && id.length > 0 && id.length <= 250 && !/[\x00-\x1f\x7f]/.test(id);
+const validId = (id: unknown): id is string => typeof id === "string" && id.length > 0 && id.length <= 250 && !/[^\x20-\x7e\x80-\uffff]/.test(id);
 const belongsTo = (id: string, sourceId: string) => id.startsWith(sourceId + ":") && id.length > sourceId.length + 1;
 const canonical = (value: string): string | null => {
   try { return parseDiscoverySourceIdentity(value).id; } catch { return null; }
@@ -56,7 +56,7 @@ export function restoreRetainedSearchNewResult(result: SearchNewResult | undefin
 /** The caller supplies resolved boards, never an implicit server-default selection. */
 export function searchHistoryKey(filters: Filters): string | null {
   if (typeof filters.query !== "string" || filters.query.length > 120 || typeof filters.location !== "string" || filters.location.length > 100 ||
-      /[\x00-\x1f\x7f]/.test(filters.query + filters.location) || typeof filters.remoteOnly !== "boolean" ||
+      /[^\x20-\x7e\x80-\uffff]/.test(filters.query + filters.location) || typeof filters.remoteOnly !== "boolean" ||
       !Array.isArray(filters.sources) || filters.sources.length < 1 || filters.sources.length > MAX_BOARDS) return null;
   const sources = filters.sources.map(canonical);
   if (sources.some(value => value === null)) return null;

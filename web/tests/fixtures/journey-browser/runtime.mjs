@@ -75,7 +75,7 @@ const journeyBrowserWorker = {
     if (!(url.pathname === '/api/account' && request.method === 'GET' || url.pathname === '/api/auth/status' && request.method === 'GET' || url.pathname.startsWith('/api/phone/') && phoneRoutes.has(url.pathname.slice(11)) && ['GET', 'POST', 'PUT'].includes(request.method) || ['/api/discovery/sources', '/api/discovery/search'].includes(url.pathname) && request.method === 'GET')) return json({ok: false, error: {code: 'fixture_route_denied'}}, 404);
     const headers = new Headers(request.headers), actor = headers.get('x-journey-actor') ?? 'guest';
     if (!['guest', 'a', 'b'].includes(actor)) return json({ok: false, error: {code: 'fixture_actor_denied'}}, 400);
-    for (const name of [...headers.keys()]) if (name.startsWith('oai-authenticated-user-') || name.startsWith('x-journey-') || ['authorization', 'cookie', 'cf-connecting-ip'].includes(name)) headers.delete(name);
+    for (const name of Array.from(headers.keys())) if (name.startsWith('oai-authenticated-user-') || name.startsWith('x-journey-') || ['authorization', 'cookie', 'cf-connecting-ip'].includes(name)) headers.delete(name);
     const identity = accounts[actor];
     if (identity) {headers.set('oai-authenticated-user-id', identity.id); headers.set('oai-authenticated-user-email', identity.email); headers.set('oai-authenticated-user-full-name', identity.name);}
     headers.set('host', new URL(SERVICE_ORIGIN).host);

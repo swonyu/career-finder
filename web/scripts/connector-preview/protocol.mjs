@@ -4,7 +4,7 @@ const name = z
   .string()
   .min(1)
   .max(256)
-  .regex(/^[^\s/\x00-\x1f\x7f]+$/u);
+  .regex(/^(?:(?![\s/])[\x20-\x7e\x80-\u{10ffff}])+$/u);
 const fields = { connectorId: name, actionName: name };
 
 // Reject extra invocation fields: account selection and native tool names belong

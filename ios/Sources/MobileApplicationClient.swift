@@ -70,6 +70,18 @@ enum PhoneLoginProvider: String, CaseIterable {
     }
 }
 
+/// Keep ICU lookarounds and the shared city aliases in one dialect. Diagnostics
+/// identify the rule's source, never the pattern or the person's CV.
+func compileCareerPattern(_ pattern: String, options: NSRegularExpression.Options = [],
+                          file: StaticString = #fileID, line: UInt = #line) -> NSRegularExpression? {
+    do {
+        return try NSRegularExpression(pattern: pattern, options: options)
+    } catch {
+        NSLog("Career Finder could not compile a matching rule at %@:%lu", String(describing: file), line)
+        return nil
+    }
+}
+
 /// Saudi city spellings shared by local CV title cleanup and job location matching.
 enum SaudiJobLocation {
     static let cityAliases = [
@@ -93,11 +105,11 @@ enum SaudiJobLocation {
         }.joined()
     }
 
-    private static let supportedCity = try! NSRegularExpression(
-        pattern: #"(?<![\p{L}\p{N}])"# + arabicMarks("(?:" + cityAliases.joined(separator: "|") + ")")
+    private static let supportedCity = compileCareerPattern(
+        #"(?<![\p{L}\p{N}])"# + arabicMarks("(?:" + cityAliases.joined(separator: "|") + ")")
             + #"(?![\p{L}\p{N}])"#, options: .caseInsensitive)
-    private static let supportedCitySuffix = try! NSRegularExpression(
-        pattern: arabicMarks(citySuffix("(?:" + cityAliases.joined(separator: "|") + ")")), options: .caseInsensitive)
+    private static let supportedCitySuffix = compileCareerPattern(
+        arabicMarks(citySuffix("(?:" + cityAliases.joined(separator: "|") + ")")), options: .caseInsensitive)
 
     private static func parsedCityName(_ value: String?) -> String? {
         let city = value?.split(whereSeparator: { $0 == "," || $0 == "،" }).first?
@@ -105,7 +117,9 @@ enum SaudiJobLocation {
         return city?.isEmpty == false ? city : nil
     }
 
-    static func isCityOnly(_ title: String, parsedCity: String?) -> Bool {
+    // A failed check is neither proof of a city nor clearance to use a term for search.
+    static func isCityOnly(_ title: String, parsedCity: String?) -> Bool? {
+        guard let supportedCity else { return nil }
         let whole = NSRange(title.startIndex..<title.endIndex, in: title)
         if supportedCity.firstMatch(in: title, range: whole)?.range == whole { return true }
         guard let city = parsedCityName(parsedCity) else { return false }
@@ -113,6 +127,7 @@ enum SaudiJobLocation {
     }
 
     static func titleWithoutCitySuffix(_ title: String, parsedCity: String?) -> String {
+        guard let supportedCity, let supportedCitySuffix else { return "" }
         let titleRange = NSRange(title.startIndex..<title.endIndex, in: title)
         if let match = supportedCitySuffix.firstMatch(in: title, range: titleRange),
            let suffix = Range(match.range, in: title) {
@@ -2312,6 +2327,7 @@ struct CVSearchRoleExclusions {
         guard !identities.isEmpty else { return false }
         if identities.contains(Self.identity(title)) { return true }
         let role = SaudiJobLocation.titleWithoutCitySuffix(title, parsedCity: nil)
+        guard !role.isEmpty else { return true }
         if role != title, identities.contains(Self.identity(role)) { return true }
         guard let projected = CVApprovedSearchTerm.approved(title), projected != title else { return false }
         return identities.contains(Self.identity(projected))

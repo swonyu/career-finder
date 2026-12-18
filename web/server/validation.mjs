@@ -17,7 +17,7 @@ export function object(value, allowed, label = 'Request') {
 export function text(value, label, max = 250, optional = true, multiline = false) {
   if (value === undefined && optional) return '';
   // Unicode mode treats a valid surrogate pair as one code point; only unpaired surrogates match.
-  if (typeof value !== 'string' || value.length > max || /[\uD800-\uDFFF]/u.test(value) || (multiline ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/ : /[\x00-\x1f\x7f]/).test(value)) fail('invalid_field', `${label} is invalid or too long.`);
+  if (typeof value !== 'string' || value.length > max || /[\uD800-\uDFFF]/u.test(value) || (multiline ? /[^\t\n\r\x20-\x7e\x80-\uffff]/ : /[^\x20-\x7e\x80-\uffff]/).test(value)) fail('invalid_field', `${label} is invalid or too long.`);
   const result = value.trim();
   if (!optional && !result) fail('required_field', `${label} is required.`);
   return result;
@@ -43,7 +43,7 @@ export function publicURL(value) {
 /** A user-supplied profile URL is neither an OAuth connection nor proof of ownership. */
 export function linkedinProfileURL(value) {
   const invalid = () => fail('invalid_linkedin', 'Use an HTTPS LinkedIn personal profile link, such as https://www.linkedin.com/in/your-name.');
-  if (typeof value !== 'string' || value.length > 2048 || /[\x00-\x20\x7f\\]/.test(value)) invalid();
+  if (typeof value !== 'string' || value.length > 2048 || /[^\x21-\x7e\x80-\uffff]|\\/.test(value)) invalid();
   // Inspect the original path: URL parsing would otherwise silently remove dot segments.
   const parts = value.match(/^https:\/\/((?:www\.|[a-z]{2,3}\.)?linkedin\.com(?::443)?)([^?#]*)(?:\?[^#]*)?(?:#.*)?$/i);
   if (!parts) invalid();
@@ -54,7 +54,7 @@ export function linkedinProfileURL(value) {
     if (!path) invalid();
     slug = decodeURIComponent(path[1]);
   } catch { invalid(); }
-  if (/[\x00-\x1f\x7f-\x9f]|\p{Cf}/u.test(decoded) || !slug || slug === '.' || slug === '..' || /[/\\%\s\x00-\x1f\x7f-\x9f]/u.test(slug)) invalid();
+  if (/\p{Cc}|\p{Cf}/u.test(decoded) || !slug || slug === '.' || slug === '..' || /[/\\%\s\p{Cc}]/u.test(slug)) invalid();
   // RFC 3986 unreserved bytes only, matching the native phone review contract.
   let encoded;
   try { encoded = encodeURIComponent(slug).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`); }

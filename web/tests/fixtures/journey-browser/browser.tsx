@@ -55,7 +55,7 @@ async function control(action: string, value?: string) {
   else if (action === 'online') {offline = false; window.dispatchEvent(new Event('online')); window.dispatchEvent(new Event('focus'));}
   else if (action === 'lose-next-mutation-response') loseNextMutationResponse = true;
   else if (action === 'hold-recheck') {holdRecheck = true; window.dispatchEvent(new Event('focus'));}
-  else if (action === 'release-recheck') {holdRecheck = false; for (const release of [...waiting]) release();}
+  else if (action === 'release-recheck') {holdRecheck = false; for (const release of Array.from(waiting)) release();}
   else if (action === 'board' && ['open', 'closed', 'empty', 'unavailable'].includes(value ?? '')) return providerControl({board: value!});
   else if (action === 'outcome' && ['by-job', 'confirmed', 'uncertain', 'rate_limited', 'rejected'].includes(value ?? '')) return providerControl({outcome: value!});
   else if (action === 'sequence' && ['journey', 'ab', 'bc', 'cb', 'compare'].includes(value ?? '')) return providerControl({sequence: value!});

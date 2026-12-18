@@ -40,7 +40,7 @@ function csvCell(value: string): string {
   // Inspect compatibility forms, leading controls and text-quote prefixes too.
   // A visible literal marker survives more import paths than apostrophe-only
   // escaping. This is a viewing export; JSON retains the unmodified values.
-  const formulaLike = /^[\s\p{Cf}'"]*[=+\-@\t\r\n\u0000]/u.test(value.normalize("NFKC"));
+  const formulaLike = /^[\s\p{Cf}'"]*[=+\-@\t\r\n\0]/u.test(value.normalize("NFKC"));
   const text = formulaLike ? "Text: " + value : value;
   return '"' + text.replace(/"/g, '""') + '"';
 }

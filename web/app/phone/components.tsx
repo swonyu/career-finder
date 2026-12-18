@@ -73,7 +73,7 @@ export function jobShareText(job: Pick<Job, "title" | "company" | "sourceName" |
   const fail = () => { throw Error("Potentially private job link."); };
   if (url.hostname.endsWith(".")) fail();
   const privatePath = /^(?:invites?|invitations?|candidates?|applicants?|auth|session|reset|verify|magic-link|personal-invite|password[-_]reset)(?:[-_].*)?$/i;
-  const suspiciousValue = /[@%\\]|https?:|[\x00-\x20\x7f]/i;
+  const suspiciousValue = /[@%\\]|https?:|[^\x21-\x7e\x80-\uffff]/i;
   for (const raw of url.pathname.split("/")) {
     const segment = decodeURIComponent(raw);
     if (privatePath.test(segment) || suspiciousValue.test(segment) || segment.includes("/")) fail();

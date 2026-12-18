@@ -7,7 +7,7 @@ export function displayName(name) {
   if (typeof name !== 'string') return 'career-finder-cv.pdf';
   const clean = name.trim().normalize('NFC');
   return clean.length <= 180 && !clean.startsWith('.') && /\.pdf$/i.test(clean)
-    && !/[/\\:\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff\uD800-\uDFFF]/u.test(clean)
+    && !/[/\\:\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff\uD800-\uDFFF\p{Cc}]/u.test(clean)
     ? clean : 'career-finder-cv.pdf';
 }
 
